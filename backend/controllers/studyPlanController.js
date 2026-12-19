@@ -7,7 +7,7 @@ import isBetween from 'dayjs/plugin/isBetween.js';
 import StudyPlan from '../models/studyPlanModel.js';
 import DayOverview from '../models/dayOverviewModel.js';
 import Activity from '../models/activityModel.js';
-import { extractFormattedDate, formatDateString, formatTimeString, isActivityOverdue } from '../utils/helper.js';
+import { extractFormattedDate, formatDateString, formatTimeString, getRequestTimeZone, isActivityOverdue } from '../utils/helper.js';
 
 dayjs.extend(customParseFormat);
 dayjs.extend(isBetween);
@@ -264,7 +264,7 @@ const getStudyPlanList = asyncHandler(async (req, res) => {
             const next = sessions.find(activity => !activity.isComplete);
             const progress = { completed: completedSessions, total: sessions.length };
             const nextSession = next
-                ? { date: next.date, time: next.time, isOverdue: isActivityOverdue(next) }
+                ? { date: next.date, time: next.time, isOverdue: isActivityOverdue(next, getRequestTimeZone(req)) }
                 : null;
 
             validActivities.forEach(activity => {
@@ -273,7 +273,7 @@ const getStudyPlanList = asyncHandler(async (req, res) => {
                 } else {
                     allPending = false;
                 }
-                if (!activity.isComplete && isActivityOverdue(activity)) {
+                if (!activity.isComplete && isActivityOverdue(activity, getRequestTimeZone(req))) {
                     isOverdue = true;
                 }
             });
@@ -366,7 +366,7 @@ const getStudyPlanInfo = asyncHandler(async (req, res) => {
                 } else {
                     allPending = false;
                 }
-                if (!activity.isComplete && isActivityOverdue(activity)) {
+                if (!activity.isComplete && isActivityOverdue(activity, getRequestTimeZone(req))) {
                     isOverdue = true;
                     return;
                 }
@@ -442,7 +442,7 @@ const updateStudyPlanActivity = asyncHandler(async (req, res) => {
         } else {
             allPending = false;
         }
-        if (!activity.isComplete && isActivityOverdue(activity)) {
+        if (!activity.isComplete && isActivityOverdue(activity, getRequestTimeZone(req))) {
             isOverdue = true;
             return;
         }
