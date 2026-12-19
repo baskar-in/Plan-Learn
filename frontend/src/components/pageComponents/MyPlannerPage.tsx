@@ -116,11 +116,14 @@ const MyPlannerPage = () => {
                                                         </button>
                                                     </div>
 
-                                                    {/* Title: always reserves two lines so every card lines up; longer titles are clamped */}
+                                                    {/* Title: a two-line slot keeps every card aligned. The title sits at the bottom of the
+                                                        slot, so a one-line title has no empty line under it; longer titles are clamped. */}
+                                                    <div className="mt-3 flex min-h-[2.75em] items-end text-lg leading-snug">
                                                     <h2
-                                                        className="mt-3 line-clamp-2 min-h-[2.75em] text-lg font-semibold leading-snug text-slate-900 transition [overflow-wrap:anywhere] group-hover:text-brand-700"
+                                                        className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 transition [overflow-wrap:anywhere] group-hover:text-brand-700"
                                                         title={topic}
                                                     >{topic}</h2>
+                                                    </div>
 
                                                     {/* Details: same rows on every card */}
                                                     <dl className="mt-4 grid gap-2 rounded-xl bg-slate-50 p-3 text-sm">
