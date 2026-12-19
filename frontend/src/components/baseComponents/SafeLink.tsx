@@ -14,7 +14,7 @@ const SafeLink = ({ url, children }: SafeLinkProps) => {
     };
     return isValidUrl(url) ? (
         <a
-            className="group/link inline-flex items-start gap-1.5 text-base font-semibold text-slate-900 transition hover:text-brand-700"
+            className="group/link inline-flex items-start gap-1.5 text-base font-semibold text-slate-900 transition after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:text-brand-700 focus-visible:outline-none"
             href={url}
             target="_blank"
             rel="noopener noreferrer"

@@ -176,7 +176,7 @@ const SignInPage = () => {
                     Sign in
                 </Button>
             </form>
-            <p className='mt-6 text-center text-sm text-slate-600'>Don't have an account?<NavLink to='/sign-up' className={`ps-1 font-semibold text-brand-700 hover:text-brand-800`}>Sign up</NavLink></p>
+            <p className='mt-6 text-center text-sm text-slate-600'>Don't have an account?<NavLink to='/sign-up' className={`-my-2 ms-1 inline-block rounded-md px-1 py-2.5 font-semibold text-brand-700 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100`}>Sign up</NavLink></p>
         </AuthLayout>
     )
 }
