@@ -139,9 +139,75 @@
     @apply rounded-xl font-sans text-sm shadow-lift;
 }
 
+/* Bigger tap area for the toast close button without changing how it looks. */
+.Toastify__close-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    margin-block: -12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------- Small phones ---------- */
+@media (max-width: 400px) {
+    /* Keep date/time picker popups inside the screen (the calendar is wider than the space to its right). */
+    .ant-picker-dropdown {
+        left: 8px !important;
+        max-width: calc(100vw - 16px);
+    }
+
+    /* Narrower calendar so all seven day columns fit. */
+    .ant-picker-dropdown .ant-picker-panel-container,
+    .ant-picker-dropdown .ant-picker-panels,
+    .ant-picker-dropdown .ant-picker-date-panel {
+        max-width: calc(100vw - 16px);
+    }
+
+    .ant-picker-dropdown .ant-picker-date-panel {
+        width: calc(100vw - 16px) !important;
+    }
+
+    .ant-picker-dropdown .ant-picker-date-panel .ant-picker-body {
+        padding: 6px 8px !important;
+    }
+
+    .ant-picker-dropdown .ant-picker-date-panel .ant-picker-content {
+        width: 100% !important;
+    }
+
+    .ant-picker-dropdown .ant-picker-date-panel .ant-picker-content th,
+    .ant-picker-dropdown .ant-picker-date-panel .ant-picker-cell {
+        min-width: 0 !important;
+        width: auto !important;
+    }
+}
+
+@media (max-width: 767px) {
+    /* Larger tap area for the "x" that removes a selected study day. */
+    .ant-select-multiple .ant-select-selection-item .ant-select-selection-item-remove {
+        min-width: 24px !important;
+        min-height: 24px !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        margin-right: -6px;
+    }
+
+    /* Larger tap area for the "clear" x inside the date and time pickers. */
+    .ant-picker .ant-picker-clear {
+        width: 40px !important;
+        height: 40px !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        inset-inline-end: 0 !important;
     }
 }

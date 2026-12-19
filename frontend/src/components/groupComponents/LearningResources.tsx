@@ -40,7 +40,7 @@ const LearningResources = ({ learningResources }: LearningResourcesProps) => {
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                                     {
                                         learningResources[key].map((resource, index) => (
-                                            <div key={index} className="card flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft">
+                                            <div key={index} className="card relative flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft focus-within:ring-4 focus-within:ring-brand-100">
                                                 <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-lg ${meta.tone}`} aria-hidden="true">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
                                                         <path d={meta.path} />

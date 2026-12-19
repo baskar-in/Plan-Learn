@@ -1,4 +1,5 @@
 import { CalendarIcon, ClockIcon } from "../../icons";
+import { formatRange } from "../../utilities/planUtils";
 
 type PlanStatsProps = {
     studyDuration: string;
@@ -35,23 +36,23 @@ const PlanStats = ({
     totalTimeCommitment,
 }: PlanStatsProps) => {
     const stats = [
-        { label: 'Plan duration', value: studyDuration, icon: <CalendarIcon className={iconClass} /> },
+        { label: 'Plan duration', value: formatRange(studyDuration), icon: <CalendarIcon className={iconClass} />, wide: true },
         { label: 'Preferred time', value: studyTime, icon: <ClockIcon className={iconClass} /> },
         { label: 'Preferred days', value: studyDays?.length === 7 ? 'All days' : (studyDays || []).join(', '), icon: <DaysIcon /> },
         { label: 'Level', value: levelOfExpertise === 'Begineer' ? 'Beginner' : levelOfExpertise, icon: <LevelIcon /> },
         { label: 'Session length', value: totalTimeCommitment, icon: <TimerIcon /> },
     ];
     return (
-        <dl className="short-details grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <dl className="short-details grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-5">
             {
                 stats.map((stat) => (
-                    <div key={stat.label} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                        <div className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
+                    <div key={stat.label} className={`flex min-w-0 items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:gap-3 sm:p-4 ${'wide' in stat ? 'col-span-2 xl:col-span-1' : ''}`}>
+                        <div className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm ring-1 ring-slate-200 max-[399px]:hidden sm:h-9 sm:w-9">
                             {stat.icon}
                         </div>
                         <div className="min-w-0">
                             <dt className="text-xs font-medium text-slate-500">{stat.label}</dt>
-                            <dd className="mt-0.5 text-sm font-semibold leading-snug text-slate-900">{stat.value || '—'}</dd>
+                            <dd className="mt-0.5 text-sm font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{stat.value || '—'}</dd>
                         </div>
                     </div>
                 ))

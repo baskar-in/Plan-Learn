@@ -9,7 +9,7 @@ const Logo = ({ onClick, className = '', inverted = false }: LogoProps) => {
         <button
             type="button"
             onClick={onClick}
-            className={`group inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${className}`}
+            className={`group -mx-1 inline-flex min-h-10 items-center gap-2.5 rounded-lg px-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${className}`}
             aria-label="Plan & Learn home"
         >
             <img src="/logo.svg" alt="" className="h-8 w-8 transition-transform group-hover:-rotate-6" />
