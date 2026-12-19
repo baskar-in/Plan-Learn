@@ -3,9 +3,17 @@ import Header from './components/groupComponents/Header';
 
 const MasterLayout = () => {
     return (
-        <div className='bg-white min-h-[100vh]'>
+        <div className='flex min-h-[100vh] flex-col bg-slate-50'>
             <Header />
-            <Outlet />
+            <main className="flex-1">
+                <Outlet />
+            </main>
+            <footer className="border-t border-slate-200 bg-white">
+                <div className="page-container flex flex-col items-center justify-between gap-2 py-6 text-sm text-slate-500 sm:flex-row">
+                    <p>© {new Date().getFullYear()} Plan & Learn</p>
+                    <p>Study plans generated with Gemini AI</p>
+                </div>
+            </footer>
         </div>
     )
 }

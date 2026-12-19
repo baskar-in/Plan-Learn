@@ -7,6 +7,7 @@ import { AppDispatch, RootState, signoutUser } from "../../store";
 import NavMenuList from "./NavMenuList";
 
 import Button from "../baseComponents/Button";
+import Logo from "../baseComponents/Logo";
 import ProfileLogo from "../baseComponents/ProfileLogo";
 import { MenuIcon } from "../../icons";
 
@@ -18,9 +19,9 @@ const Header = () => {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
     return (
-        <nav className="flex justify-center items-center sticky top-0 z-[100] h-[80px] shadow-md bg-white">
-            <div className="header-content flex justify-between items-center w-[100%] md:w-[90%] lg:w-[80%] p-4 md:p-0">
-                <h1 className='text-base lg:text-lg uppercase tracking-[3px] font-[800] text-[#00bcd4] cursor-pointer' onClick={()=>navigate('/')}>Plan & Learn</h1>
+        <nav className="sticky top-0 z-[100] border-b border-slate-200/70 bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
+            <div className="header-content page-container flex h-16 items-center justify-between">
+                <Logo onClick={() => navigate('/')} />
                 <div className="hidden md:block">
                     <NavMenuList
                         isLoading={isLoading}
@@ -32,14 +33,22 @@ const Header = () => {
                     />
                 </div>
                 <button
-                    className={'btn md:hidden bg-transparent border-0 p-0'}
+                    type="button"
+                    className="icon-btn md:hidden"
+                    aria-label="Open menu"
                     onClick={() => setIsDrawerOpen(true)}
                 >
                     <MenuIcon />
                 </button>
                 <AntDrawer
                     title={
-                        <h1 className='text-base lg:text-lg text-[#00bcd4] uppercase tracking-[3px] font-[800] my-3 cursor-pointer' onClick={()=>navigate('/')}>Plan & Learn</h1>
+                        <Logo
+                            className="my-1"
+                            onClick={() => {
+                                setIsDrawerOpen(false);
+                                navigate('/');
+                            }}
+                        />
                     }
                     placement={'right'}
                     closable={false}
@@ -49,20 +58,21 @@ const Header = () => {
                     className={'md:hidden'}
                     width={300}
                     footer={
-                        <div className="flex justify-between items-center">
-                            <div className="flex items-center cursor-pointer" title={userInfo?.name || 'Guest User'}>
+                        <div className="flex items-center justify-between gap-3 py-2">
+                            <div className="flex min-w-0 items-center gap-3" title={userInfo?.name || 'Guest User'}>
                                 <ProfileLogo
                                     imageURL={userInfo?.picture || ''}
                                     name={userInfo?.name || 'Guest User'}
                                 />
-                                <div className="ms-2">
-                                    <p className='font-semibold text-[#333] text-[1rem] tracking-[1px]'>{userInfo?.name || 'Guest User'}</p>
+                                <div className="min-w-0">
+                                    <p className='truncate text-sm font-semibold text-slate-900'>{userInfo?.name || 'Guest User'}</p>
+                                    {userInfo?.email && <p className='truncate text-xs text-slate-500'>{userInfo.email}</p>}
                                 </div>
                             </div>
                             {
                                 userInfo?.name ?
                                     <Button
-                                        className='btn !border-[#00bcd4] !text-[rgb(0,188,212)] bg-[rgba(0,188,212,.1)] hover:!bg-[rgba(0,188,212,.2)] text-sm md:text-base px-4 py-2 w-fit h-[30px]'
+                                        className='btn-secondary h-9 flex-none px-4 text-sm'
                                         loading={isLoading}
                                         onClick={() => {
                                             setIsLoading(true);
@@ -73,7 +83,7 @@ const Header = () => {
                                         Sign out
                                     </Button> :
                                     <Button
-                                        className='btn !border-[#00bcd4] !text-[rgb(0,188,212)] bg-[rgba(0,188,212,.1)] hover:!bg-[rgba(0,188,212,.2)] text-sm md:text-base px-4 py-2 w-fit h-[30px]'
+                                        className='btn-primary h-9 flex-none px-4 text-sm'
                                         onClick={() => {
                                             setIsDrawerOpen(false)
                                             navigate('/sign-in')

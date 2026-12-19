@@ -1,68 +1,42 @@
 import Skeleton from "react-loading-skeleton";
-import Divider from "../components/baseComponents/Divider";
 
 const PlannerInfoLoader = () => {
     return (
-        <div className="card bg-white border border-[#00bcd4] shadow-md rounded-lg p-4 md:p-8 w-[95%] md:w-[80%] my-8">
-            <div className="mb-8 w-[75%]">
-                <Skeleton count={1} />
+        <div className="surface overflow-hidden" aria-busy="true">
+            <div className="border-b border-slate-100 p-5 sm:p-8">
+                <div className="w-24"><Skeleton height={22} borderRadius={999} /></div>
+                <div className="mt-3 w-[60%]"><Skeleton height={32} /></div>
+                <div className="mt-6"><Skeleton height={8} borderRadius={999} /></div>
             </div>
-            <div className="card flex flex-col sm:flex-row bg-white border shadow-md rounded-lg py-4 my-4 sm:py-8 sm:my-8">
-                {
-                    [1, 2, 3].map((_detail, index) => {
-                        return (
-                            <div key={index} className="border-b sm:border-b-0 sm:border-r border-gray-300 flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                                <div className="w-[90%]">
-                                    <Skeleton count={2} />
-                                </div>
+            <div className="space-y-10 p-5 sm:p-8">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    {
+                        [1, 2, 3, 4, 5].map((_detail, index) => (
+                            <div key={index} className="rounded-xl border border-slate-200 p-4">
+                                <Skeleton count={2} />
                             </div>
-                        )
-                    })
-                }
-                <div className="flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                    <div className="w-[90%]">
-                        <Skeleton count={2} />
-                    </div>
+                        ))
+                    }
                 </div>
-            </div>
-            <div className="mb-4 sm:mb-8">
-                <Divider><p className="min-w-[100px]"><Skeleton count={1} /></p></Divider>
-                <div className="mb-4">
-                    <h3><Skeleton count={1} /></h3>
-                    <div className="space-y-3 sm:space-y-4 mt-2 w-full">
-                        {
-                            [1, 2].map((_list, index) => {
-                                return (
-                                    <div key={index} className="relative flex gap-x-4">
-                                        <div className="flex flex-col w-full">
-                                            <p className="w-[20%] mb-2">
-                                                <Skeleton count={1} />
-                                            </p>
-                                            <p className="w-full">
-                                                <Skeleton count={2} />
-                                            </p>
+                {
+                    [1, 2].map((_section, index) => (
+                        <div key={index}>
+                            <div className="mb-4 w-40"><Skeleton height={22} /></div>
+                            <div className="rounded-xl border border-slate-200 p-5">
+                                <div className="mb-4 w-48"><Skeleton height={20} /></div>
+                                {
+                                    [1, 2].map((_list, i) => (
+                                        <div key={i} className="mb-4 last:mb-0">
+                                            <div className="mb-1 w-[30%]"><Skeleton /></div>
+                                            <Skeleton count={2} />
                                         </div>
-                                    </div>
-                                )
-                            })
-                        }
-                    </div>
-                </div>
-            </div>
-            {
-                [1, 2].map((_section, index) => {
-                    return (
-                        <div key={index} className="mb-4 sm:mb-8">
-                            <Divider><p className="min-w-[100px]"><Skeleton count={1} /></p></Divider>
-                            {
-                                [1, 2].map((_list, index) => (
-                                    <p key={index} className="w-full"><Skeleton count={1} /></p>
-                                ))
-                            }
+                                    ))
+                                }
+                            </div>
                         </div>
-                    )
-                })
-            }
+                    ))
+                }
+            </div>
         </div>
     )
 }

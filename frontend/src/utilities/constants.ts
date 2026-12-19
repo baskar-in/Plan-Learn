@@ -3,12 +3,12 @@ import { AddPlannerDataType } from "../types";
 export const menuList = [
     {
         path: 'create',
-        name: 'Create New Plan ✍️',
+        name: 'Create plan',
         authRoute: false
     },
     {
         path: 'my-plans',
-        name: 'My Plans 📅',
+        name: 'My plans',
         authRoute: false
     },
 ]
@@ -35,7 +35,7 @@ export const dayNameToNumber: { [key: string]: number } = {
 
 export const expertiseLevelOptions = [
     {
-        label: 'Begineer',
+        label: 'Beginner',
         value: 'Begineer'
     },
     {

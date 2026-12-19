@@ -1,7 +1,7 @@
 export const MenuIcon = () => {
     return (
         <svg
-            fill="#00bcd4"
+            fill="currentColor"
             width="30"
             height="30"
             viewBox="0 0 24 24"

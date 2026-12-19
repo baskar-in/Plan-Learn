@@ -7,12 +7,17 @@ import weekday from "dayjs/plugin/weekday";
 import updateLocale from "dayjs/plugin/updateLocale";
 
 import { AppDispatch, deleteStudyPlan, getStudyPlanInfo, RootState, updateActivity } from "../../store";
-import { classNames, getShortDay } from "../../utilities/commonFunction";
+import { activityTypeClass, classNames, getShortDay } from "../../utilities/commonFunction";
 import { InfoDataType } from "../../types";
 
 import LearningResources from "../groupComponents/LearningResources";
+import PlanStats from "../groupComponents/PlanStats";
+import CheckList from "../groupComponents/CheckList";
+import DayHeading from "../groupComponents/DayHeading";
 import Badge from "../baseComponents/Badge";
+import Button from "../baseComponents/Button";
 import Divider from "../baseComponents/Divider";
+import Modal from "../baseComponents/Modal";
 import PlannerInfoLoader from "../../skeletonLoaders/PlannerInfoLoader";
 import { BackIcon, CheckBoxIcon, DeleteIcon } from "../../icons";
 
@@ -43,6 +48,7 @@ const PlannerInfoPage = () => {
     })
     const [activities, setActivities] = useState<Record<string, { isComplete: boolean; isDisable: boolean }>>({});
     const [status, setStatus] = useState('')
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
     useEffect(() => {
         id && dispatch(getStudyPlanInfo(id))
@@ -94,194 +100,212 @@ const PlannerInfoPage = () => {
             setStatus(infoData.studyPlanStatus);
         }
     }, [infoData]);
+    // Progress is derived from the existing activity state (breaks are not counted).
+    const trackable = (infoData?.dayOverview || []).flatMap((day) =>
+        (day?.activities || []).filter((a: { type: string }) => a.type !== 'Break')
+    );
+    const completedCount = trackable.filter((a: { _id: string }) => activities[a._id]?.isComplete).length;
+    const progress = trackable.length > 0 ? Math.round((completedCount / trackable.length) * 100) : 0;
+
     return (
-        <div className="flex justify-center items-center">
+        <div className="page-container py-8 sm:py-10">
             {
                 isStudyPlanInfoLoading ?
                     <PlannerInfoLoader />
                     :
-                    <div className="card bg-white text-black border border-[#00bcd4] shadow-md rounded-lg p-4 md:p-8 w-[95%] md:w-[80%] my-8">
-                        <div className="flex justify-between items-center mb-8">
-                            <div className="flex flex-wrap items-center">
-                                <div className="hover:bg-[rgba(0,188,212,.1)] p-2 rounded-full me-2 md:me-4">
-                                    <BackIcon
-                                        className="w-[22px] h-[22px] md:w-[25px] md:h-[25px]"
+                    <div className="card surface animate-fade-up overflow-hidden">
+                        <div className="border-b border-slate-100 bg-gradient-to-r from-brand-50 via-white to-white p-5 sm:p-8">
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <button
+                                        type="button"
+                                        className="icon-btn -ml-2 flex-none"
+                                        aria-label="Back to my plans"
                                         onClick={() => {
                                             navigate('/my-plans')
                                         }}
-                                    />
-                                </div>
-                                <div className="md:flex items-center">
-                                    <h1 className='text-xl sm:text-2xl md:text-3xl font-bold md:font-semibold'>{infoData?.topic}</h1>
-                                    <Badge className="mt-2 md:mt-0 md:ms-4">{status}</Badge>
-                                </div>
-                            </div>
-                            <div className="hover:bg-red-100 p-2 rounded-full">
-                                <DeleteIcon
-                                    className="w-[22px] h-[22px] md:w-[25px] md:h-[25px]"
-                                    onClick={() => {
-                                        dispatch(deleteStudyPlan(infoData._id, navigate));
-                                    }}
-                                />
-                            </div>
-                        </div>
-                        <div className="short-details card flex flex-col sm:flex-row text-center bg-white text-black border shadow-md rounded-lg py-4 my-4 sm:py-8 sm:my-8">
-                            <div className="border-b sm:border-b-0 sm:border-r border-gray-300 flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                                <div className="self-center mx-auto">
-                                    <h2 className='text-base sm:text-xs md:text-sm lg:text-base font-semibold'>{infoData?.studyDuration}</h2>
-                                    <p className='text-sm sm:text-xs lg:text-sm text-[#5b6780] font-medium'>Study Plan Duration</p>
-                                </div>
-                            </div>
-                            <div className="border-b sm:border-b-0 sm:border-r border-gray-300 flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                                <div className="self-center mx-auto">
-                                    <h2 className='text-base sm:text-xs md:text-sm lg:text-base font-semibold'>{infoData?.studyTime}</h2>
-                                    <p className='text-sm sm:text-xs lg:text-sm text-[#5b6780] font-medium'>Preferred Time</p>
-                                </div>
-                            </div>
-                            <div className="border-b sm:border-b-0 sm:border-r border-gray-300 flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                                <div className="self-center mx-auto">
-                                    <h2 className='text-base sm:text-xs md:text-sm lg:text-base font-semibold'>{infoData?.studyDays.length === 7 ? 'All days' : infoData.studyDays.join(', ')}</h2>
-                                    <p className='text-sm sm:text-xs lg:text-sm text-[#5b6780] font-medium'>Preferred Days</p>
-                                </div>
-                            </div>
-                            <div className="border-b sm:border-b-0 sm:border-r border-gray-300 flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                                <div className="self-center mx-auto">
-                                    <h2 className='text-base sm:text-xs md:text-sm lg:text-base font-semibold'>{infoData?.levelOfExpertise} Level</h2>
-                                    <p className='text-sm sm:text-xs lg:text-sm text-[#5b6780] font-medium'>Level of Expertise</p>
-                                </div>
-                            </div>
-                            <div className="flex justify-center items-center py-2 sm:px-2 sm:py-0 grow">
-                                <div className="self-center mx-auto">
-                                    <h2 className='text-base sm:text-xs md:text-sm lg:text-base font-semibold'>{infoData?.totalTimeCommitment}</h2>
-                                    <p className='text-sm sm:text-xs lg:text-sm text-[#5b6780] font-medium'>Session Duration</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="study-schedule mb-4 sm:mb-8">
-                            <Divider>Learn Schedule</Divider>
-                            {
-                                infoData?.dayOverview && infoData.dayOverview.map((day, key) => (
-                                    <div key={key} className="mb-4">
-                                        <h3 className='text-sm sm:text-base font-semibold'>{day?.date}</h3>
-                                        <ul role="list" className="space-y-3 sm:space-y-4 mt-2">
-                                            {
-                                                Object.entries(activities).length > 0 &&
-                                                Object.entries(activities).map(([id, _activityData], index) => {
-                                                    const endActivity = day.activities.find((activity: { _id: string }) => activity._id === Object.entries(activities)?.[`${(index + 1)}`]?.[0]);
-                                                    const foundActivity = day.activities.find((activity: { _id: string }) => activity._id === id);
-                                                    if (!foundActivity) return null;
-                                                    const { _id, activity, type, time } = foundActivity;
-                                                    const [startTime, endTime] = time.split(" - ").map((time: string) => dayjs(time, "h:mm A"));
-                                                    return (type !== 'Break' &&
-                                                        <li key={index} className="relative flex gap-x-4">
-                                                            <div
-                                                                className={classNames(
-                                                                    !endActivity ? 'h-6' : '-bottom-6',
-                                                                    'absolute top-0 left-0 flex w-6 justify-center',
-                                                                )}
-                                                            >
-                                                                <div className={`w-px ${activities[_id].isComplete ? 'bg-[#00bcd4]' : 'bg-gray-200'} `} />
-                                                            </div>
-                                                            <>
-                                                                <div className="relative flex size-6 flex-none items-center justify-center bg-white">
-                                                                    <div className="flex h-6 shrink-0 items-center">
-                                                                        <div className="group grid size-4 grid-cols-1">
-                                                                            <input
-                                                                                name="isComplete"
-                                                                                type="checkbox"
-                                                                                className="col-start-1 row-start-1 appearance-none rounded border border-gray-300 bg-white checked:border-[#00bcd4] checked:bg-[#00bcd4] indeterminate:border-[#00bcd4] indeterminate:bg-[#00bcd4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00bcd4] disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 forced-colors:appearance-auto cursor-pointer disabled:cursor-not-allowed"
-                                                                                checked={activities[_id].isComplete}
-                                                                                disabled={activities[_id].isDisable}
-                                                                                onChange={() => {
-                                                                                    const params = {
-                                                                                        id: _id,
-                                                                                    }
-                                                                                    const body = {
-                                                                                        isComplete: !activities[_id].isComplete,
-                                                                                        isDisable: !activities[_id].isDisable,
-                                                                                        nextId: ''
-                                                                                    }
-                                                                                    const entries = Object.entries(activities);
-                                                                                    const currentIndex = entries.findIndex(([key]) => key === _id);
-                                                                                    if (currentIndex !== -1 && currentIndex + 1 < entries.length) {
-                                                                                        const nextKey = entries[currentIndex + 1][0];
-                                                                                        setActivities({
-                                                                                            ...activities,
-                                                                                            [_id]: {
-                                                                                                isComplete: true,
-                                                                                                isDisable: true,
-                                                                                            },
-                                                                                            [nextKey]: {
-                                                                                                isComplete: false,
-                                                                                                isDisable: false,
-                                                                                            }
-                                                                                        })
-                                                                                        body['nextId'] = nextKey
-                                                                                    } else {
-                                                                                        setActivities({
-                                                                                            ...activities,
-                                                                                            [_id]: {
-                                                                                                isComplete: true,
-                                                                                                isDisable: true,
-                                                                                            }
-                                                                                        })
-                                                                                    }
-                                                                                    dispatch(updateActivity(params, body, setStatus));
-                                                                                }}
-                                                                            />
-                                                                            <CheckBoxIcon />
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="flex flex-col-reverse">
-                                                                    <p className="flex-auto text-sm sm:text-base text-gray-900 text-justify">
-                                                                        <span className="font-semibold text-gray-500">{type}: </span> {activity}
-                                                                    </p>
-                                                                    <div className="flex min-w-[125px] sm:min-w-[145px] text-end mb-2">
-                                                                        <p className="text-sm sm:leading-6 font-semibold">
-                                                                            {time}
-                                                                        </p>
-                                                                        <span className="flex-none text-sm text-gray-500 font-semibold ms-2">
-                                                                            (Duration: {endTime.diff(startTime, 'minute')} Mins)
-                                                                        </span>
-                                                                    </div>
-                                                                </div>
-                                                            </>
-                                                        </li>
-                                                    )
-                                                })
-                                            }
-                                        </ul>
-                                        {
-                                            infoData.dayOverview.length - 1 !== key &&
-                                            <div className="relative w-[75%] mx-auto mt-4">
-                                                <div aria-hidden="true" className="absolute inset-0 flex items-center">
-                                                    <div className="w-full border-t border-gray-300" />
-                                                </div>
-                                                <div className="relative flex justify-center">
-                                                    <span className="bg-white px-3 text-xs font-semibold text-gray-900 uppercase tracking-[1px]">Next Day</span>
-                                                </div>
-                                            </div>
-                                        }
+                                    >
+                                        <BackIcon className="h-5 w-5" />
+                                    </button>
+                                    <div className="min-w-0">
+                                        <Badge>{status}</Badge>
+                                        <h1 className='mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl'>{infoData?.topic}</h1>
                                     </div>
-                                ))
+                                </div>
+                                <button
+                                    type="button"
+                                    className="icon-btn icon-btn-danger flex-none"
+                                    aria-label="Delete study plan"
+                                    onClick={() => setIsDeleteModalOpen(true)}
+                                >
+                                    <DeleteIcon className="h-5 w-5" />
+                                </button>
+                            </div>
+                            {
+                                trackable.length > 0 &&
+                                <div className="mt-6 sm:ml-11">
+                                    <div className="mb-2 flex items-center justify-between text-sm">
+                                        <span className="font-medium text-slate-700">Progress</span>
+                                        <span className="font-semibold tabular-nums text-slate-900">{completedCount}/{trackable.length} sessions · {progress}%</span>
+                                    </div>
+                                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+                                        <div className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all duration-500" style={{ width: `${progress}%` }} />
+                                    </div>
+                                </div>
                             }
                         </div>
-                        <div className="learning-resources mb-4 sm:mb-8">
-                            <LearningResources learningResources={infoData?.learningResources} />
-                        </div>
-                        <div className="assessment mb-4">
-                            <Divider>Assessment</Divider>
-                            <ul className='list-disc mt-2 ps-4 sm:ps-8'>
-                                {
-                                    infoData.assessment.methods.map((method, index) => (
-                                        <li key={index} className='text-sm sm:text-base'>{method}</li>
-                                    ))
-                                }
-                            </ul>
+                        <div className="space-y-10 p-5 sm:p-8">
+                            <PlanStats
+                                studyDuration={infoData?.studyDuration}
+                                studyTime={infoData?.studyTime}
+                                studyDays={infoData?.studyDays}
+                                levelOfExpertise={infoData?.levelOfExpertise}
+                                totalTimeCommitment={infoData?.totalTimeCommitment}
+                            />
+                            <div className="study-schedule">
+                                <Divider>Schedule</Divider>
+                                <p className="-mt-2 mb-4 text-sm text-slate-500">Tick each session when you finish it. The next one unlocks automatically.</p>
+                                <div className="grid gap-4">
+                                    {
+                                        infoData?.dayOverview && infoData.dayOverview.map((day, key) => (
+                                            <div key={key} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                                                <DayHeading date={day?.date} index={key} />
+                                                <ul role="list" className="space-y-4">
+                                                    {
+                                                        Object.entries(activities).length > 0 &&
+                                                        Object.entries(activities).map(([id, _activityData], index) => {
+                                                            const endActivity = day.activities.find((activity: { _id: string }) => activity._id === Object.entries(activities)?.[`${(index + 1)}`]?.[0]);
+                                                            const foundActivity = day.activities.find((activity: { _id: string }) => activity._id === id);
+                                                            if (!foundActivity) return null;
+                                                            const { _id, activity, type, time } = foundActivity;
+                                                            const [startTime, endTime] = time.split(" - ").map((time: string) => dayjs(time, "h:mm A"));
+                                                            const duration = endTime?.diff(startTime, 'minute');
+                                                            const isComplete = activities[_id].isComplete;
+                                                            const isDisable = activities[_id].isDisable;
+                                                            return (type !== 'Break' &&
+                                                                <li key={index} className="relative flex gap-x-4">
+                                                                    <div
+                                                                        className={classNames(
+                                                                            !endActivity ? 'h-6' : '-bottom-4',
+                                                                            'absolute top-0 left-0 flex w-6 justify-center',
+                                                                        )}
+                                                                    >
+                                                                        <div className={`w-px ${isComplete ? 'bg-brand-400' : 'bg-slate-200'} `} />
+                                                                    </div>
+                                                                    <div className="relative flex size-6 flex-none items-center justify-center bg-white">
+                                                                        <div className="flex h-6 shrink-0 items-center">
+                                                                            <div className="group grid size-5 grid-cols-1">
+                                                                                <input
+                                                                                    name="isComplete"
+                                                                                    type="checkbox"
+                                                                                    aria-label={`Mark "${activity}" as complete`}
+                                                                                    className="col-start-1 row-start-1 appearance-none rounded-md border border-slate-300 bg-white transition checked:border-brand-600 checked:bg-brand-600 indeterminate:border-brand-600 indeterminate:bg-brand-600 hover:border-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:border-slate-200 disabled:bg-slate-100 disabled:checked:border-brand-200 disabled:checked:bg-brand-50 forced-colors:appearance-auto cursor-pointer disabled:cursor-not-allowed"
+                                                                                    checked={isComplete}
+                                                                                    disabled={isDisable}
+                                                                                    onChange={() => {
+                                                                                        const params = {
+                                                                                            id: _id,
+                                                                                        }
+                                                                                        const body = {
+                                                                                            isComplete: !activities[_id].isComplete,
+                                                                                            isDisable: !activities[_id].isDisable,
+                                                                                            nextId: ''
+                                                                                        }
+                                                                                        const entries = Object.entries(activities);
+                                                                                        const currentIndex = entries.findIndex(([key]) => key === _id);
+                                                                                        if (currentIndex !== -1 && currentIndex + 1 < entries.length) {
+                                                                                            const nextKey = entries[currentIndex + 1][0];
+                                                                                            setActivities({
+                                                                                                ...activities,
+                                                                                                [_id]: {
+                                                                                                    isComplete: true,
+                                                                                                    isDisable: true,
+                                                                                                },
+                                                                                                [nextKey]: {
+                                                                                                    isComplete: false,
+                                                                                                    isDisable: false,
+                                                                                                }
+                                                                                            })
+                                                                                            body['nextId'] = nextKey
+                                                                                        } else {
+                                                                                            setActivities({
+                                                                                                ...activities,
+                                                                                                [_id]: {
+                                                                                                    isComplete: true,
+                                                                                                    isDisable: true,
+                                                                                                }
+                                                                                            })
+                                                                                        }
+                                                                                        dispatch(updateActivity(params, body, setStatus));
+                                                                                    }}
+                                                                                />
+                                                                                <CheckBoxIcon />
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className={`min-w-0 flex-1 ${isDisable && !isComplete ? 'opacity-60' : ''}`}>
+                                                                        <div className="mb-1 flex flex-wrap items-center gap-2">
+                                                                            <p className="text-sm font-semibold tabular-nums text-slate-900">{time}</p>
+                                                                            {!Number.isNaN(duration) && <span className="chip">{duration} min</span>}
+                                                                            <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${activityTypeClass(type)}`}>{type}</span>
+                                                                            {isComplete && <span className="text-xs font-semibold text-emerald-600">Done</span>}
+                                                                        </div>
+                                                                        <p className={`text-sm leading-relaxed sm:text-[15px] ${isComplete ? 'text-slate-400 line-through decoration-slate-300' : 'text-slate-600'}`}>
+                                                                            {activity}
+                                                                        </p>
+                                                                    </div>
+                                                                </li>
+                                                            )
+                                                        })
+                                                    }
+                                                </ul>
+                                            </div>
+                                        ))
+                                    }
+                                </div>
+                            </div>
+                            <div className="learning-resources">
+                                <LearningResources learningResources={infoData?.learningResources} />
+                            </div>
+                            <div className="assessment">
+                                <Divider>Assessment</Divider>
+                                <CheckList items={infoData.assessment.methods} />
+                            </div>
                         </div>
                     </div>
             }
+            <Modal
+                isModalOpen={isDeleteModalOpen}
+                onSubmit={() => null}
+                OnCancel={() => setIsDeleteModalOpen(false)}
+                closable={false}
+                footer={false}
+            >
+                <div className="flex flex-col items-center px-2 py-3 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600" aria-hidden="true">
+                        <DeleteIcon className="h-6 w-6" />
+                    </div>
+                    <h3 className="mt-4 text-lg font-semibold text-slate-900">Delete study plan?</h3>
+                    <p className='mt-1 text-sm text-slate-500'>{`"${infoData?.topic || 'This study plan'}" will be permanently deleted. This action cannot be undone.`}</p>
+                    <div className="mt-6 flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                        <Button
+                            className='btn-secondary h-10 px-5'
+                            onClick={() => setIsDeleteModalOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            className='btn-danger h-10 px-5'
+                            onClick={() => {
+                                setIsDeleteModalOpen(false);
+                                dispatch(deleteStudyPlan(infoData._id, navigate));
+                            }}
+                        >
+                            Delete
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
         </div >
     )
 }
