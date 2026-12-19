@@ -10,7 +10,7 @@ import updateLocale from "dayjs/plugin/updateLocale";
 
 import { addStudyPlan, AppDispatch, getGenerateStudyPlan, RootState } from '../../store';
 import { AddPlannerDataType, PlannerResponseDataType } from '../../types';
-import { daysOptions, expertiseLevelOptions, generateAiPrompt } from '../../utilities/constants';
+import { daysOptions, expertiseLevelOptions } from '../../utilities/constants';
 import { convertToHoursAndMinutes, extractFormattedDate, getShortDay } from '../../utilities/commonFunction';
 
 import Button from '../baseComponents/Button';
@@ -127,13 +127,12 @@ const AddPlannerPage = () => {
             toast.error("Please fill all the fields");
             return;
         } else {
-            const prompt = generateAiPrompt(formDate);
             const data = {
                 ...formDate,
                 userId: userInfo?.id || null,
                 schedule: formDate?.schedule ? getShortDay(formDate.schedule) : []
             }
-            dispatch(getGenerateStudyPlan(prompt, data));
+            dispatch(getGenerateStudyPlan(formDate, data));
         }
     }
     return (

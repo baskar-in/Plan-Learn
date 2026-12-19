@@ -1,3 +1,6 @@
+export const getGenerateStudyPlanConfig = () => ({
+    url: `/api/study-plan/generate`,
+})
 export const getAddStudyPlanConfig = () => ({
     url: `/api/study-plan/add`,
 })

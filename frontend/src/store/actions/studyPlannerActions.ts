@@ -2,13 +2,13 @@ import { toast } from "react-toastify";
 import { NavigateFunction } from 'react-router-dom';
 import { axios, getError } from "../../lib";
 
-import { chatSession } from "../../utilities/aiModel";
-import { PlannerResponseDataType } from "../../types";
+import { AddPlannerDataType, PlannerResponseDataType } from "../../types";
 
-import { getAddStudyPlanConfig, getStudyPlanInfoConfig, getStudyPlanListConfig, getStudyPlanOverLappingConfig } from "../../lib/requests/studyPlanner";
+import { getAddStudyPlanConfig, getGenerateStudyPlanConfig, getStudyPlanInfoConfig, getStudyPlanListConfig, getStudyPlanOverLappingConfig } from "../../lib/requests/studyPlanner";
 import { AppDispatch, getGenerateStudyPlanDispatch, getStudyPlanInfoDispatch, getStudyPlanListDispatch, RootState, setAddPlanLoading, setGenerateStudyPlanLoading, setStudyPlanInfoLoading, setStudyPlanListLoading } from "..";
 
-export const getGenerateStudyPlan = (ai_prompt: string, formDate: { dateRange: string[], schedule: string[], timeRange: string[], userId: string | null }) => {
+// Generates a plan through the backend, which calls Gemini (the API key never reaches the browser).
+export const getGenerateStudyPlan = (planInput: AddPlannerDataType, formDate: { dateRange: string[], schedule: string[], timeRange: string[], userId: string | null }) => {
     return async (dispatch: AppDispatch) => {
         dispatch(setGenerateStudyPlanLoading(true));
         try {
@@ -24,9 +24,9 @@ export const getGenerateStudyPlan = (ai_prompt: string, formDate: { dateRange: s
                     return;
                 }
             }
-            const result = await chatSession.sendMessage(ai_prompt);
-            const response = result.response.text();
-            dispatch(getGenerateStudyPlanDispatch(JSON.parse(response)));
+            const { url } = getGenerateStudyPlanConfig();
+            const res = await axios.post(url, planInput, { timeout: 90000 });
+            dispatch(getGenerateStudyPlanDispatch(res.data.response));
             toast.success("Study plan generated successfully");
         } catch (error) {
             toast.error(getError(error));
