@@ -2,7 +2,8 @@ import { exampleHistory } from './aiPrompt.js';
 
 // Server-side Gemini client. The API key stays on the server (GEMINI_API_KEY) and never
 // reaches the browser.
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// gemini-2.5-flash is no longer available to new API keys.
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 55000;
 
 const generationConfig = {
