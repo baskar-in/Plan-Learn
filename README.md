@@ -55,7 +55,7 @@ This project is an AI-powered learning platform built with the **MERN stack** (M
    ORIGIN_BASE_URL          # frontend URL(s), comma-separated
    GEMINI_API_KEY           # server-only; never put this in frontend/.env
    # optional
-   GEMINI_MODEL             # default: gemini-2.5-flash
+   GEMINI_MODEL             # default: gemini-3.5-flash-lite
    GENERATE_LIMIT           # plans per user/IP per window, default: 5
    GENERATE_WINDOW_MINUTES  # default: 10
    ```
