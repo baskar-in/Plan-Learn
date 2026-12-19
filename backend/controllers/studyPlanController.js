@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import asyncHandler from 'express-async-handler';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
@@ -10,6 +11,18 @@ import { extractFormattedDate, formatDateString, formatTimeString, isActivityOve
 
 dayjs.extend(customParseFormat);
 dayjs.extend(isBetween);
+
+// Returns the plan only if it belongs to the signed-in user (null otherwise, including bad ids).
+// Users get "not found" for other people's plans, so plan ids can't be probed.
+const findOwnPlan = async (planId, userId, projection) => {
+    if (!mongoose.isValidObjectId(planId)) return null;
+    return StudyPlan.findOne({ _id: planId, userId }, projection).lean();
+};
+
+const notFound = (res) => {
+    res.status(404);
+    throw new Error('Study plan not found');
+};
 
 const checkOverlappingStudyPlans = async (userId, schedule, dateRange, timeRange) => {
     // Parse dateRange into start and end dates
@@ -76,12 +89,9 @@ const checkOverlappingStudyPlans = async (userId, schedule, dateRange, timeRange
 // route        POST /api/study-plan/overlapping
 // @access      Private
 const overLappingStudyPlan = asyncHandler(async (req, res) => {
-    const { userId, dateRange, schedule, timeRange } = req.body;
-
-    if (!userId) {
-        res.status(400);
-        throw new Error('User ID is required');
-    }
+    // Always check against the signed-in user's plans, not a user id sent by the browser.
+    const userId = req.user._id;
+    const { dateRange, schedule, timeRange } = req.body;
 
     const overlappingPlans = await checkOverlappingStudyPlans(userId, schedule, dateRange, timeRange);
 
@@ -99,12 +109,9 @@ const overLappingStudyPlan = asyncHandler(async (req, res) => {
 // route        POST /api/study-plan/add
 // @access      Private
 const addStudyPlan = asyncHandler(async (req, res) => {
-    const { userId, levelOfExpertise, studyDays, studyDuration, studyTime, topic, totalTimeCommitment, assessment, dayOverview, learningResources } = req.body;
-
-    if (!userId) {
-        res.status(400);
-        throw new Error('User ID is required');
-    }
+    // The plan is always saved for the signed-in user, not a user id sent by the browser.
+    const userId = req.user._id;
+    const { levelOfExpertise, studyDays, studyDuration, studyTime, topic, totalTimeCommitment, assessment, dayOverview, learningResources } = req.body;
 
     const [startDate, endDate] = formatDateString(studyDuration);
     const [startTime, endTime] = formatTimeString(studyTime);
@@ -199,8 +206,9 @@ const activityStartTime = (activity) => {
 };
 
 const getStudyPlanList = asyncHandler(async (req, res) => {
-    const { id } = req.params
-    const studyPlanList = await StudyPlan.find({ userId: id }, {
+    // Only ever list the signed-in user's plans. The :id in the URL is kept for
+    // compatibility with the frontend but not trusted.
+    const studyPlanList = await StudyPlan.find({ userId: req.user._id }, {
         _id: 1,
         topic: 1,
         studyDuration: 1,
@@ -309,7 +317,7 @@ const getStudyPlanInfo = asyncHandler(async (req, res) => {
     let data = {};
     let studyPlanStatus = 'Pending';
 
-    const studyPlanInfo = await StudyPlan.findById(id, {
+    const studyPlanInfo = await findOwnPlan(id, req.user._id, {
         _id: 1,
         topic: 1,
         studyDuration: 1,
@@ -320,10 +328,9 @@ const getStudyPlanInfo = asyncHandler(async (req, res) => {
         assessment: 1,
         learningResources: 1,
         dayOverview: 1
-    }).lean()
+    })
     if (!studyPlanInfo) {
-        res.status(204);
-        throw new Error('No records')
+        notFound(res);
     }
 
     let allCompleted = true;
@@ -403,14 +410,22 @@ const updateStudyPlanActivity = asyncHandler(async (req, res) => {
     let allPending = true;
     let isOverdue = false;
 
+    // Only the plan's owner can update its activities.
+    const existing = mongoose.isValidObjectId(id) ? await Activity.findById(id, { studyPlanId: 1 }).lean() : null;
+    if (!existing || !(await findOwnPlan(existing.studyPlanId, req.user._id, { _id: 1 }))) {
+        res.status(404);
+        throw new Error('Activity not found');
+    }
+
     const activity = await Activity.findOneAndUpdate(
         { _id: id },
         { $set: { isComplete, isDisable } },
         { new: true } // Return updated document
     ).lean();
-    if (nextId) {
+    if (nextId && mongoose.isValidObjectId(nextId)) {
+        // The next activity must be in the same plan.
         await Activity.updateOne(
-            { _id: nextId },
+            { _id: nextId, studyPlanId: existing.studyPlanId },
             { $set: { isDisable: false } },
         );
     }
@@ -465,10 +480,9 @@ const updateStudyPlanActivity = asyncHandler(async (req, res) => {
 const deleteStudyPlan = asyncHandler(async (req, res) => {
     const { id } = req.params
 
-    const studyPlanExists = await StudyPlan.findById(id);
+    const studyPlanExists = await findOwnPlan(id, req.user._id, { _id: 1 });
     if (!studyPlanExists) {
-        res.status(400);
-        throw new Error('Study plan not exists');
+        notFound(res);
     }
 
     await Promise.all([
