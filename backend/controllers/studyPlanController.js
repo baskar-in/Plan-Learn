@@ -184,6 +184,14 @@ const addStudyPlan = asyncHandler(async (req, res) => {
 // @desc        Get study plan
 // route        GET /api/study-plan
 // @access      Private
+// Sort key for an activity: its date plus the start of its time range (e.g. "7:00 PM - 7:45 PM").
+const activityStartTime = (activity) => {
+    const day = dayjs(activity.date).format("YYYY-MM-DD");
+    const start = (activity.time || '').split(" - ")[0];
+    const parsed = dayjs(`${day} ${start}`, "YYYY-MM-DD h:mm A");
+    return parsed.isValid() ? parsed.valueOf() : dayjs(activity.date).valueOf();
+};
+
 const getStudyPlanList = asyncHandler(async (req, res) => {
     const { id } = req.params
     const studyPlanList = await StudyPlan.find({ userId: id }, {
@@ -226,12 +234,24 @@ const getStudyPlanList = asyncHandler(async (req, res) => {
                             isComplete: 1,
                             time: 1,
                             date: 1,
+                            type: 1,
                         }).lean();
                     })
                 )
             );
 
             const validActivities = activityData.filter(activity => activity !== null);
+
+            // Progress and next session for the list view (breaks are not counted).
+            const sessions = validActivities
+                .filter(activity => activity.type !== 'Break')
+                .sort((a, b) => activityStartTime(a) - activityStartTime(b));
+            const completedSessions = sessions.filter(activity => activity.isComplete).length;
+            const next = sessions.find(activity => !activity.isComplete);
+            const progress = { completed: completedSessions, total: sessions.length };
+            const nextSession = next
+                ? { date: next.date, time: next.time, isOverdue: isActivityOverdue(next) }
+                : null;
 
             validActivities.forEach(activity => {
                 if (!activity.isComplete) {
@@ -257,6 +277,8 @@ const getStudyPlanList = asyncHandler(async (req, res) => {
             const { dayOverview, ...rest } = studyPlan;
             return {
                 ...rest,
+                progress,
+                nextSession,
                 studyPlanStatus
             };
         })

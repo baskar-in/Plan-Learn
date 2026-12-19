@@ -56,6 +56,9 @@ export type DataListType = {
     topic: string;
     totalTimeCommitment: string;
     createdAt: Date;
+    // Added by the list API; optional so older API responses still work.
+    progress?: { completed: number; total: number };
+    nextSession?: { date: string; time: string; isOverdue: boolean } | null;
 }[]
 
 export type InfoDataType = {
