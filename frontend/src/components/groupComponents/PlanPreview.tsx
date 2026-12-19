@@ -22,7 +22,7 @@ const PlanPreview = () => {
                     <p className="mt-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">React Hooks Deep Dive</p>
                     <div className="mt-4 flex items-center justify-between text-xs sm:text-sm">
                         <span className="font-medium text-slate-600">Progress</span>
-                        <span className="font-semibold text-slate-900">8/12 sessions · 67%</span>
+                        <span className="font-semibold text-slate-900">8 of 12 activities · 67%</span>
                     </div>
                     <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
                         <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-brand-400 to-brand-600" />

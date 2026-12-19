@@ -45,7 +45,8 @@ export const formatDateString = (dateString) => {
 };
 
 export const formatTimeString = (timeString) => {
-    const match = timeString.match(/(\d{1,2}:\d{2} [APM]{2})\s*to\s*(\d{1,2}:\d{2} [APM]{2})/i);
-    if (!match) return null;
+    // Accepts "07:00 PM to 09:00 PM", "07:00 PM - 09:00 PM" and "07:00 PM – 09:00 PM".
+    const match = (timeString || '').match(/(\d{1,2}:\d{2}\s*[AP]M)\s*(?:to|-|–|—)\s*(\d{1,2}:\d{2}\s*[AP]M)/i);
+    if (!match) return [];
     return match.slice(1);
 };

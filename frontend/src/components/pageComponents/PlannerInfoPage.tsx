@@ -104,6 +104,9 @@ const PlannerInfoPage = () => {
     const trackable = (infoData?.dayOverview || []).flatMap((day) =>
         (day?.activities || []).filter((a: { type: string }) => a.type !== 'Break')
     );
+    // The first unfinished activity is always tickable. Older plans whose first item was a
+    // break were saved with every activity locked, which made them impossible to start.
+    const firstOpenId = Object.entries(activities).find(([, a]) => !a.isComplete)?.[0];
     const completedCount = trackable.filter((a: { _id: string }) => activities[a._id]?.isComplete).length;
     const progress = trackable.length > 0 ? Math.round((completedCount / trackable.length) * 100) : 0;
 
@@ -146,7 +149,7 @@ const PlannerInfoPage = () => {
                                 <div className="mt-6 sm:ml-11">
                                     <div className="mb-2 flex items-center justify-between text-sm">
                                         <span className="font-medium text-slate-700">Progress</span>
-                                        <span className="font-semibold tabular-nums text-slate-900">{completedCount}/{trackable.length} sessions · {progress}%</span>
+                                        <span className="font-semibold tabular-nums text-slate-900">{completedCount} of {trackable.length} activities · {progress}%</span>
                                     </div>
                                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
                                         <div className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all duration-500" style={{ width: `${progress}%` }} />
@@ -164,7 +167,7 @@ const PlannerInfoPage = () => {
                             />
                             <div className="study-schedule">
                                 <Divider>Schedule</Divider>
-                                <p className="-mt-2 mb-4 text-sm text-slate-500">Tick each session when you finish it. The next one unlocks automatically.</p>
+                                <p className="-mt-2 mb-4 text-sm text-slate-500">Tick each activity when you finish it. The next one unlocks automatically.</p>
                                 <div className="grid gap-4">
                                     {
                                         infoData?.dayOverview && infoData.dayOverview.map((day, key) => (
@@ -181,7 +184,7 @@ const PlannerInfoPage = () => {
                                                             const [startTime, endTime] = time.split(" - ").map((time: string) => dayjs(time, "h:mm A"));
                                                             const duration = endTime?.diff(startTime, 'minute');
                                                             const isComplete = activities[_id].isComplete;
-                                                            const isDisable = activities[_id].isDisable;
+                                                            const isDisable = activities[_id].isDisable && _id !== firstOpenId;
                                                             return (type !== 'Break' &&
                                                                 <li key={index} className="relative flex gap-x-4">
                                                                     <div
@@ -207,8 +210,8 @@ const PlannerInfoPage = () => {
                                                                                             id: _id,
                                                                                         }
                                                                                         const body = {
-                                                                                            isComplete: !activities[_id].isComplete,
-                                                                                            isDisable: !activities[_id].isDisable,
+                                                                                            isComplete: true,
+                                                                                            isDisable: true,
                                                                                             nextId: ''
                                                                                         }
                                                                                         const entries = Object.entries(activities);

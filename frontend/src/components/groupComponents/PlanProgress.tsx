@@ -47,7 +47,7 @@ const PlanProgress = ({ plan, compact = false }: PlanProgressProps) => {
                 >
                     <div className={`h-full rounded-full ${meta.bar} opacity-60`} style={{ width: `${elapsed}%` }} />
                 </div>
-                <p className="mt-2.5 text-xs text-slate-500">Open the plan to see session progress.</p>
+                <p className="mt-2.5 text-xs text-slate-500">Open the plan to see your progress.</p>
             </div>
         );
     }
@@ -59,14 +59,14 @@ const PlanProgress = ({ plan, compact = false }: PlanProgressProps) => {
                 <div>
                     <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
                         <span className="text-slate-600">
-                            <span className="font-semibold text-slate-900">{plan.progress.completed}</span> of {plan.progress.total} sessions
+                            <span className="font-semibold text-slate-900">{plan.progress.completed}</span> of {plan.progress.total} activities done
                         </span>
                         <span className="font-semibold tabular-nums text-slate-900">{percent}%</span>
                     </div>
                     <div
                         className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
                         role="progressbar"
-                        aria-label={`${plan.progress.completed} of ${plan.progress.total} sessions completed`}
+                        aria-label={`${plan.progress.completed} of ${plan.progress.total} activities done`}
                         aria-valuenow={percent}
                         aria-valuemin={0}
                         aria-valuemax={100}

@@ -133,6 +133,12 @@ const addStudyPlan = asyncHandler(async (req, res) => {
     await newStudyPlan.save();
 
     if (newStudyPlan) {
+        // The first non-break activity of the plan starts unlocked. (Breaks aren't saved, so
+        // "item 0 of day 0" is wrong when a day starts with a break: nothing would be unlocked.)
+        const firstDayIndex = dayOverview.findIndex(day => (day.activities || []).some(a => a.type !== "Break"));
+        const firstActivityIndex = firstDayIndex === -1 ? -1
+            : dayOverview[firstDayIndex].activities.findIndex(a => a.type !== "Break");
+
         // Create Day Overviews and Activities
         const dayOverviewDocs = await Promise.all(dayOverview.map(async (day, dayIndex) => {
             const dayOverview = new DayOverview({
@@ -152,7 +158,7 @@ const addStudyPlan = asyncHandler(async (req, res) => {
                 const newActivity = new Activity({
                     studyPlanId: newStudyPlan._id,
                     dayOverviewId: dayOverview._id,
-                    isDisable: dayIndex !== 0 || activityIndex !== 0,
+                    isDisable: !(dayIndex === firstDayIndex && activityIndex === firstActivityIndex),
                     type: activity.type,
                     time: activity.time,
                     date: extractFormattedDate(day.date),
