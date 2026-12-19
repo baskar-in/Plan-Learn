@@ -70,7 +70,7 @@ export const timelineText = (studyDuration: string) => {
 export const nextSessionText = (plan: PlanListItem) => {
     const next = plan.nextSession;
     if (!next) {
-        return plan.progress && plan.progress.total > 0 ? { label: 'All sessions done', tone: 'done' as const } : null;
+        return plan.progress && plan.progress.total > 0 ? { label: 'All activities done', tone: 'done' as const } : null;
     }
     const date = dayjs.utc(next.date);
     const startTime = (next.time || '').split(' - ')[0];
