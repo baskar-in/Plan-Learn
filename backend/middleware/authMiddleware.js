@@ -20,4 +20,18 @@ const protect = asyncHandler(async (req, res, next) => {
     }
 })
 
-export { protect };
+// Like protect, but lets guests through: sets req.user only when a valid session cookie is present.
+const optionalAuth = asyncHandler(async (req, res, next) => {
+    const token = req.cookies.jwt;
+    if (token) {
+        try {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            req.user = await User.findById(decoded.userId).select('-password');
+        } catch (error) {
+            req.user = undefined;
+        }
+    }
+    next();
+})
+
+export { protect, optionalAuth };
