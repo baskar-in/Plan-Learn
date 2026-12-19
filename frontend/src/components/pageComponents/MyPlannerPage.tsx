@@ -136,8 +136,8 @@ const MyPlannerPage = () => {
             {
                 !isStudyPlanListLoading && hasPlans &&
                 <div className="mb-6 space-y-3">
-                    <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-                        <div role="group" aria-label="Filter plans by status" className="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                    <div>
+                        <div role="group" aria-label="Filter plans by status" className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:inline-flex md:flex-nowrap">
                             {
                                 FILTERS.map((f) => {
                                     const active = filter === f.key;
@@ -147,7 +147,7 @@ const MyPlannerPage = () => {
                                             type="button"
                                             aria-pressed={active}
                                             onClick={() => setFilter(f.key)}
-                                            className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                                            className={`flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium md:min-h-9 md:flex-none transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                                         >
                                             {f.label}
                                             <span className={`rounded-md px-1.5 text-xs tabular-nums ${active ? 'bg-white/20 text-white' : f.key === 'overdue' && counts.overdue ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
@@ -159,8 +159,8 @@ const MyPlannerPage = () => {
                             }
                         </div>
                     </div>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <div className="relative flex-1">
+                    <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex sm:items-center">
+                        <div className="relative min-w-0 flex-1">
                             <label htmlFor="plan-search" className="sr-only">Search plans by topic</label>
                             <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400">
                                 <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clipRule="evenodd" />
@@ -171,20 +171,20 @@ const MyPlannerPage = () => {
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Search by topic"
-                                className="form-input h-10 pl-10"
+                                className="form-input h-11 pl-10 sm:h-10"
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="contents sm:flex sm:items-center sm:gap-3">
                             <label htmlFor="plan-sort" className="sr-only">Sort plans</label>
                             <select
                                 id="plan-sort"
                                 value={sort}
                                 onChange={(e) => setSort(e.target.value as SortKey)}
-                                className="form-input h-10 w-full cursor-pointer pr-8 sm:w-52"
+                                className="form-input order-last col-span-2 h-11 w-full cursor-pointer pr-8 sm:order-none sm:h-10 sm:w-52"
                             >
                                 {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>Sort: {o.label}</option>)}
                             </select>
-                            <div role="group" aria-label="Layout" className="flex flex-none rounded-[10px] border border-slate-300 bg-white p-0.5">
+                            <div role="group" aria-label="Layout" className="col-start-2 row-start-1 flex flex-none rounded-[10px] border border-slate-300 bg-white p-0.5">
                                 {
                                     VIEWS.map((v) => (
                                         <button
@@ -194,7 +194,7 @@ const MyPlannerPage = () => {
                                             aria-label={v.label}
                                             title={v.label}
                                             onClick={() => changeView(v.key)}
-                                            className={`flex h-8 w-9 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${view === v.key ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+                                            className={`flex h-10 w-10 items-center justify-center rounded-lg transition sm:h-8 sm:w-9 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100 ${view === v.key ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
                                         >
                                             <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4"><path fillRule="evenodd" d={v.path} clipRule="evenodd" /></svg>
                                         </button>

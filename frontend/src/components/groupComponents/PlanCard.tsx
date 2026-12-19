@@ -28,7 +28,7 @@ const PlanCard = ({ plan, onOpen, onDelete }: PlanCardProps) => {
                 </div>
                 <button
                     type="button"
-                    className="icon-btn icon-btn-danger relative z-10 -mr-2 h-9 w-9 flex-none"
+                    className="icon-btn icon-btn-danger relative z-10 -mr-2.5 h-11 w-11 flex-none md:-mr-2 md:h-9 md:w-9"
                     aria-label={`Delete ${topic}`}
                     onClick={onDelete}
                 >
