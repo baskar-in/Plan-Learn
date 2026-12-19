@@ -141,3 +141,61 @@ export const sortPlans = (plans: PlanListItem[], sort: SortKey) => {
                 || startOf(a) - startOf(b));
     }
 };
+
+// ---------- Plan summary helpers ----------
+
+// "07:00 PM - 09:00 PM" or "01:00 AM to 02:00 AM" -> start/end times and length in minutes.
+export const parseTimeWindow = (studyTime: string = '') => {
+    const parts = studyTime.split(/\s+(?:-|–|to)\s+/i).map((p) => p.trim());
+    if (parts.length !== 2) return null;
+    const start = dayjs(parts[0], ['hh:mm A', 'h:mm A'], true);
+    const end = dayjs(parts[1], ['hh:mm A', 'h:mm A'], true);
+    if (!start.isValid() || !end.isValid()) return null;
+    let minutes = end.diff(start, 'minute');
+    if (minutes <= 0) minutes += 24 * 60; // window crosses midnight
+    return { start, end, minutes };
+};
+
+// "1:00 – 2:00 AM" when both are AM/PM, otherwise "11:00 PM – 1:00 AM".
+export const formatTimeWindow = (studyTime: string) => {
+    const w = parseTimeWindow(studyTime);
+    if (!w) return studyTime;
+    return w.start.format('A') === w.end.format('A')
+        ? `${w.start.format('h:mm')} – ${w.end.format('h:mm A')}`
+        : `${w.start.format('h:mm A')} – ${w.end.format('h:mm A')}`;
+};
+
+// 60 -> "1 hr", 90 -> "1 hr 30 min", 45 -> "45 min"
+export const formatMinutes = (minutes: number) => {
+    const h = Math.floor(minutes / 60);
+    const m = Math.round(minutes % 60);
+    if (h && m) return `${h} hr ${m} min`;
+    if (h) return `${h} hr${h > 1 ? 's' : ''}`;
+    return `${m} min`;
+};
+
+// Number of study sessions: dates in the plan that fall on a study day.
+export const countSessions = (studyDuration: string, studyDays: string[] = []) => {
+    const { start, end } = parseDuration(studyDuration);
+    if (!start || !end || studyDays.length === 0) return null;
+    let count = 0;
+    for (let d = start.startOf('day'); !d.isAfter(end, 'day'); d = d.add(1, 'day')) {
+        if (studyDays.some((s) => s && s.slice(0, 3).toLowerCase() === d.format('ddd').toLowerCase())) count += 1;
+    }
+    return count;
+};
+
+export const LEVELS = [
+    { key: 'beginner', label: 'Beginner' },
+    { key: 'intermediate', label: 'Intermediate' },
+    { key: 'advanced', label: 'Advanced' },
+];
+
+// Accepts the stored "Begineer" spelling too.
+export const levelIndex = (level: string = '') => {
+    const l = level.toLowerCase();
+    if (l.startsWith('beg')) return 0;
+    if (l.startsWith('int')) return 1;
+    if (l.startsWith('adv')) return 2;
+    return -1;
+};
