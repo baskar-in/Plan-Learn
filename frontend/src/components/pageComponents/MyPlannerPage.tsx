@@ -93,13 +93,14 @@ const MyPlannerPage = () => {
                                                     onKeyDown={(e) => {
                                                         if (e.key === 'Enter') openPlan();
                                                     }}
-                                                    className="group relative flex cursor-pointer flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+                                                    className="group relative flex h-full cursor-pointer flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
                                                 >
-                                                    <div className="flex items-start justify-between gap-3">
+                                                    {/* Header: status + delete */}
+                                                    <div className="flex h-8 items-center justify-between gap-3">
                                                         <Badge>{studyPlanStatus}</Badge>
                                                         <button
                                                             type="button"
-                                                            className="icon-btn icon-btn-danger -mr-2 -mt-2 h-9 w-9"
+                                                            className="icon-btn icon-btn-danger -mr-2 h-9 w-9"
                                                             aria-label={`Delete ${topic}`}
                                                             onClick={(e: React.MouseEvent) => {
                                                                 e.stopPropagation();
@@ -114,18 +115,33 @@ const MyPlannerPage = () => {
                                                             <DeleteIcon className="h-5 w-5" />
                                                         </button>
                                                     </div>
+
+                                                    {/* Title: always reserves two lines so every card lines up; longer titles are clamped */}
                                                     <h2
-                                                        className="mt-3 line-clamp-2 text-lg font-semibold leading-snug text-slate-900 transition group-hover:text-brand-700"
+                                                        className="mt-3 line-clamp-2 min-h-[2.75em] text-lg font-semibold leading-snug text-slate-900 transition [overflow-wrap:anywhere] group-hover:text-brand-700"
                                                         title={topic}
                                                     >{topic}</h2>
-                                                    <div className="mt-3 space-y-1.5">
-                                                        <p className="flex items-center gap-2 text-sm text-slate-600"><CalendarIcon className="h-4 w-4 flex-none text-slate-400" />{studyDuration}</p>
-                                                        <p className="flex items-center gap-2 text-sm text-slate-600"><ClockIcon className="h-4 w-4 flex-none text-slate-400" />{studyTime}{totalTimeCommitment ? ` · ${totalTimeCommitment}` : ''}</p>
-                                                    </div>
-                                                    {
-                                                        Array.isArray(studyDays) && studyDays.length > 0 &&
-                                                        <div className="mt-4 flex flex-wrap gap-1.5">
+
+                                                    {/* Details: same rows on every card */}
+                                                    <dl className="mt-4 grid gap-2 rounded-xl bg-slate-50 p-3 text-sm">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <dt className="flex-none text-slate-400"><span className="sr-only">Dates</span><CalendarIcon className="h-4 w-4" /></dt>
+                                                            <dd className="min-w-0 truncate text-slate-700" title={studyDuration}>{studyDuration || '—'}</dd>
+                                                        </div>
+                                                        <div className="flex items-center gap-2.5">
+                                                            <dt className="flex-none text-slate-400"><span className="sr-only">Time</span><ClockIcon className="h-4 w-4" /></dt>
+                                                            <dd className="min-w-0 truncate text-slate-700" title={studyTime}>{studyTime || '—'}</dd>
                                                             {
+                                                                totalTimeCommitment &&
+                                                                <span className="ml-auto flex-none rounded-md bg-white px-1.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{totalTimeCommitment}</span>
+                                                            }
+                                                        </div>
+                                                    </dl>
+
+                                                    {/* Study days: fixed-height row */}
+                                                    <div className="mt-4 flex min-h-[1.375rem] flex-wrap gap-1.5">
+                                                        {
+                                                            Array.isArray(studyDays) && studyDays.length > 0 ?
                                                                 studyDays.length !== 7 ? studyDays.map((studyDay, index) => {
                                                                     return (
                                                                         <span key={index} className="chip">
@@ -136,12 +152,16 @@ const MyPlannerPage = () => {
                                                                     <span className="chip">
                                                                         All days
                                                                     </span>
-                                                            }
+                                                                : <span className="text-xs text-slate-400">No study days set</span>
+                                                        }
+                                                    </div>
+
+                                                    {/* Footer: pinned to the bottom of the card */}
+                                                    <div className="mt-auto pt-5">
+                                                        <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+                                                            <p className="text-xs text-slate-500">Created {dayjs(createdAt).format('MMM D, YYYY')}</p>
+                                                            <span className="text-sm font-semibold text-brand-700 transition group-hover:translate-x-0.5">Open →</span>
                                                         </div>
-                                                    }
-                                                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                                                        <p className="text-xs text-slate-500">Created {dayjs(createdAt).format('MMM D, YYYY')}</p>
-                                                        <span className="text-sm font-semibold text-brand-700 transition group-hover:translate-x-0.5">Open →</span>
                                                     </div>
                                                 </div>
                                             )
