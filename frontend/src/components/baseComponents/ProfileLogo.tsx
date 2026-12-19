@@ -17,12 +17,13 @@ const ProfileLogo = ({
             {
                 imageURL && !imgError ?
                     <img
-                        className="cursor-pointer rounded-full object-center w-[38px] h-[38px] md:w-[40px] md:h-[40px]"
+                        className="h-10 w-10 cursor-pointer rounded-full object-cover object-center ring-2 ring-white shadow-sm"
                         src={imageURL}
                         alt="user"
+                        referrerPolicy="no-referrer"
                         onError={() => setImgError(true)}
                     /> :
-                    <div className="profile-picture-name flex justify-center items-center rounded-full cursor-pointer w-[40px] h-[40px] font-semibold text-[18px] bg-[#00bcd4] text-[#fff]">{profileName(name)}</div>
+                    <div className="profile-picture-name flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-sm font-semibold text-white ring-2 ring-white shadow-sm">{profileName(name)}</div>
             }
         </>
     );

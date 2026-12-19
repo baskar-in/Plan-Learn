@@ -85,3 +85,12 @@ export const getShortDay = (fullDays: string[]): string[] => {
         return dayNumber !== undefined ? dayjs().day(dayNumber).format("ddd") : day;
     });
 };
+
+// Colour for the activity type label (Study, Practice, Review, ...).
+export const activityTypeClass = (type: string = '') => {
+    const t = type.toLowerCase();
+    if (t.includes('practice') || t.includes('exercise') || t.includes('project')) return 'bg-violet-50 text-violet-700';
+    if (t.includes('review') || t.includes('revision') || t.includes('recap')) return 'bg-amber-50 text-amber-700';
+    if (t.includes('assess') || t.includes('quiz') || t.includes('test')) return 'bg-rose-50 text-rose-700';
+    return 'bg-brand-50 text-brand-700';
+}

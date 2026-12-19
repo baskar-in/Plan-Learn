@@ -1,17 +1,16 @@
 type DividerProps = {
     children: React.ReactNode | string
 }
+
+// Section heading used to separate blocks of a study plan.
 const Divider = ({
     children,
 }: DividerProps) => {
     return (
-        <div className="relative mb-2">
-            <div aria-hidden="true" className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300" />
-            </div>
-            <div className="relative flex justify-center">
-                <span className="bg-white px-3 text-base sm:text-lg font-semibold text-gray-900 uppercase tracking-[3px]">{children}</span>
-            </div>
+        <div className="mb-4 flex items-center gap-3">
+            <span aria-hidden="true" className="h-5 w-1 rounded-full bg-gradient-to-b from-brand-400 to-brand-700" />
+            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{children}</h2>
+            <div aria-hidden="true" className="h-px flex-1 bg-slate-200" />
         </div>
     )
 }

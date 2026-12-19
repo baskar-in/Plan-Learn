@@ -13,7 +13,7 @@ import Badge from "../baseComponents/Badge";
 import CardLoader from "../../skeletonLoaders/CardLoader";
 import Modal from "../baseComponents/Modal";
 import Button from "../baseComponents/Button";
-import { CalendarIcon, ClockIcon, DeleteIcon } from "../../icons";
+import { AddEventIcon, CalendarIcon, ClockIcon, DeleteIcon } from "../../icons";
 
 dayjs.extend(customParseFormat);
 dayjs.extend(weekday);
@@ -37,8 +37,41 @@ const MyPlannerPage = () => {
     useEffect(() => {
         setDataList(studyPlanList);
     }, [studyPlanList])
+    const EmptyState = ({ title, text, action }: { title: string, text: string, action: JSX.Element }) => (
+        <div className="surface mx-auto mt-4 flex max-w-lg flex-col items-center px-6 py-14 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600" aria-hidden="true">
+                <CalendarIcon className="h-7 w-7" />
+            </div>
+            <h2 className="mt-5 text-lg font-semibold text-slate-900">{title}</h2>
+            <p className="mt-1 text-sm text-slate-500">{text}</p>
+            <div className="mt-6">{action}</div>
+        </div>
+    );
+
     return (
-        <div className="">
+        <div className="page-container py-10 sm:py-12">
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">My plans</h1>
+                    <p className="mt-1 text-sm text-slate-500">
+                        {
+                            Array.isArray(dataList) && dataList.length > 0 ?
+                                `${dataList.length} study plan${dataList.length === 1 ? '' : 's'}` :
+                                'Your saved study plans will appear here.'
+                        }
+                    </p>
+                </div>
+                {
+                    userInfo?.id &&
+                    <Button
+                        className='btn-primary h-11 w-full px-5 sm:w-auto'
+                        onClick={() => navigate('/create')}
+                        icon={<AddEventIcon className="h-5 w-5" />}
+                    >
+                        New plan
+                    </Button>
+                }
+            </div>
             {
                 isStudyPlanListLoading ?
                     <CardLoader />
@@ -46,48 +79,28 @@ const MyPlannerPage = () => {
                     <>
                         {
                             dataList && Array.isArray(dataList) && dataList.length > 0 ?
-                                <div className="flex flex-col items-center sm:grid sm:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8 w-[95%] sm:w-[90%] lg:w-[80%] my-6 mx-auto">
+                                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                                     {
                                         dataList.map((studyPlan, index) => {
                                             const { _id, studyDuration, studyTime, studyDays, studyPlanStatus, topic, totalTimeCommitment, createdAt } = studyPlan
+                                            const openPlan = () => dispatch(getStudyPlanInfo(_id, navigate));
                                             return (
-                                                <div key={index} className="relative group bg-white shadow-lg rounded-2xl p-5 border border-gray-200 transition-transform duration-300 hover:scale-105 w-[300px] sm:w-full cursor-pointer">
-                                                    <h2
-                                                        className="text-base md:text-lg font-semibold underline tracking-[1px] w-[75%] truncate text-blue-600 group-hover:text-blue-800"
-                                                        title={topic}
-                                                        onClick={() => {
-                                                            dispatch(getStudyPlanInfo(_id, navigate))
-                                                        }}
-                                                    >{topic}</h2>
-                                                    <p className="flex items-center text-xs md:text-sm text-[#5b6780] font-semibold mt-2"><CalendarIcon className="w-[15px] me-1" />{studyDuration} (Dur.: {totalTimeCommitment})</p>
-                                                    <p className="flex items-center text-xs md:text-sm text-[#5b6780] font-semibold"><ClockIcon className="w-[15px] me-1" />{studyTime}</p>
-                                                    {
-                                                        Array.isArray(studyDays) && studyDays.length > 0 &&
-                                                        <div className="mt-2 sm:mt-3">
-                                                            <p className="text-xs md:text-sm text-[#5b6780] font-semibold">Preferred Days:</p>
-                                                            <div className="flex flex-wrap gap-2 mt-2">
-                                                                {
-                                                                    studyDays.length !== 7 ? studyDays.map((studyDay, index) => {
-                                                                        return (
-                                                                            <span key={index} className="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs md:text-sm font-semibold text-gray-600 ring-1 ring-gray-500/10 ring-inset">
-                                                                                {studyDay}
-                                                                            </span>
-                                                                        )
-                                                                    }) :
-                                                                        <span className="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs md:text-sm font-semibold text-gray-600 ring-1 ring-gray-500/10 ring-inset">
-                                                                            All Days
-                                                                        </span>
-                                                                }
-                                                            </div>
-                                                        </div>
-                                                    }
-                                                    <div className="flex justify-between items-center mt-2 sm:mt-3">
-                                                        <p className="text-xs text-[#5b6780] font-semibold">Created at: {dayjs(createdAt).format('MMM D, YYYY')}</p>
+                                                <div
+                                                    key={index}
+                                                    role="link"
+                                                    tabIndex={0}
+                                                    onClick={openPlan}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') openPlan();
+                                                    }}
+                                                    className="group relative flex cursor-pointer flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+                                                >
+                                                    <div className="flex items-start justify-between gap-3">
                                                         <Badge>{studyPlanStatus}</Badge>
-                                                    </div>
-                                                    <div className="absolute top-4 end-4 hover:bg-red-100 p-2 rounded-full">
-                                                        <DeleteIcon
-                                                            className="w-[22px] h-[22px] md:w-[25px] md:h-[25px]"
+                                                        <button
+                                                            type="button"
+                                                            className="icon-btn icon-btn-danger -mr-2 -mt-2 h-9 w-9"
+                                                            aria-label={`Delete ${topic}`}
                                                             onClick={(e: React.MouseEvent) => {
                                                                 e.stopPropagation();
                                                                 setIsModalOpen(true);
@@ -96,13 +109,63 @@ const MyPlannerPage = () => {
                                                                     id: _id
                                                                 });
                                                             }}
-                                                        />
+                                                            onKeyDown={(e) => e.stopPropagation()}
+                                                        >
+                                                            <DeleteIcon className="h-5 w-5" />
+                                                        </button>
+                                                    </div>
+                                                    <h2
+                                                        className="mt-3 line-clamp-2 text-lg font-semibold leading-snug text-slate-900 transition group-hover:text-brand-700"
+                                                        title={topic}
+                                                    >{topic}</h2>
+                                                    <div className="mt-3 space-y-1.5">
+                                                        <p className="flex items-center gap-2 text-sm text-slate-600"><CalendarIcon className="h-4 w-4 flex-none text-slate-400" />{studyDuration}</p>
+                                                        <p className="flex items-center gap-2 text-sm text-slate-600"><ClockIcon className="h-4 w-4 flex-none text-slate-400" />{studyTime}{totalTimeCommitment ? ` · ${totalTimeCommitment}` : ''}</p>
+                                                    </div>
+                                                    {
+                                                        Array.isArray(studyDays) && studyDays.length > 0 &&
+                                                        <div className="mt-4 flex flex-wrap gap-1.5">
+                                                            {
+                                                                studyDays.length !== 7 ? studyDays.map((studyDay, index) => {
+                                                                    return (
+                                                                        <span key={index} className="chip">
+                                                                            {studyDay}
+                                                                        </span>
+                                                                    )
+                                                                }) :
+                                                                    <span className="chip">
+                                                                        All days
+                                                                    </span>
+                                                            }
+                                                        </div>
+                                                    }
+                                                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                                                        <p className="text-xs text-slate-500">Created {dayjs(createdAt).format('MMM D, YYYY')}</p>
+                                                        <span className="text-sm font-semibold text-brand-700 transition group-hover:translate-x-0.5">Open →</span>
                                                     </div>
                                                 </div>
                                             )
                                         })
                                     }
-                                </div> : userInfo?.id ? <div className="text-gray-500 text-center p-4 md:px-0">No study plans have been added yet</div> : <div className="text-gray-500 text-center p-4 md:px-0">You must be signed in to add a study plan. Please sign in to continue.</div>
+                                </div> : userInfo?.id ?
+                                    <EmptyState
+                                        title="No study plans yet"
+                                        text="Generate your first AI study plan and save it here to track your progress."
+                                        action={
+                                            <Button className='btn-primary h-11 px-5' onClick={() => navigate('/create')}>
+                                                Create a plan
+                                            </Button>
+                                        }
+                                    /> :
+                                    <EmptyState
+                                        title="Sign in to see your plans"
+                                        text="You must be signed in to save and view study plans."
+                                        action={
+                                            <Button className='btn-primary h-11 px-5' onClick={() => navigate('/sign-in', { state: { from: '/my-plans' } })}>
+                                                Sign in
+                                            </Button>
+                                        }
+                                    />
                         }
                     </>
             }
@@ -113,23 +176,27 @@ const MyPlannerPage = () => {
                 closable={false}
                 footer={false}
             >
-                <div className="flex flex-col justify-center items-center">
-                    <p className='text-lg text-center font-semibold mb-6'>{`Are you sure you want to delete ${`"${deleteTopic.topic}"` || 'this study plan'}?`} This action cannot be undone.</p>
-                    <div className="flex gap-4">
+                <div className="flex flex-col items-center px-2 py-3 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600" aria-hidden="true">
+                        <DeleteIcon className="h-6 w-6" />
+                    </div>
+                    <h3 className="mt-4 text-lg font-semibold text-slate-900">Delete study plan?</h3>
+                    <p className='mt-1 text-sm text-slate-500'>{`"${deleteTopic.topic || 'This study plan'}" will be permanently deleted. This action cannot be undone.`}</p>
+                    <div className="mt-6 flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
                         <Button
-                            className='btn !border-red-600 !text-red-600 bg-red-100 hover:!bg-red-200 text-base px-4 py-2 w-fit h-[35px]'
+                            className='btn-secondary h-10 px-5'
+                            onClick={() => setIsModalOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            className='btn-danger h-10 px-5'
                             onClick={() => {
                                 deleteTopic?.id && dispatch(deleteStudyPlan(deleteTopic.id));
                                 setIsModalOpen(false);
                             }}
                         >
-                            Confirm
-                        </Button>
-                        <Button
-                            className='btn !border-gray-600 !text-gray-600 bg-gray-100 hover:!bg-gray-200 text-base px-4 py-2 w-fit h-[35px]'
-                            onClick={() => setIsModalOpen(false)}
-                        >
-                            Cancel
+                            Delete
                         </Button>
                     </div>
                 </div>

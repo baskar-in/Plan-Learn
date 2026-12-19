@@ -2,33 +2,108 @@
 @tailwind components;
 @tailwind utilities;
 
-.active {
-    color: #00bcd4;
+/* ---------- Base ---------- */
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-900 font-sans;
+    }
+
+    ::selection {
+        @apply bg-brand-100 text-brand-900;
+    }
 }
 
-.ant-select .ant-select-selector .ant-select-selection-wrap {
-    align-self: unset !important;
-    /* padding: 10px 0px 10px 10px; */
+/* ---------- Reusable UI pieces ---------- */
+@layer components {
+    .page-container {
+        @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .surface {
+        @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
+    }
+
+    .form-label {
+        @apply mb-1.5 block text-sm font-medium text-slate-700;
+    }
+
+    .form-input {
+        @apply h-12 w-full rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-100;
+    }
+
+    .form-error {
+        @apply mt-1 block min-h-[1.25rem] text-xs font-medium text-red-600;
+    }
+
+    .icon-btn {
+        @apply inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100;
+    }
+
+    .icon-btn-danger {
+        @apply hover:bg-red-50 hover:text-red-600;
+    }
+
+    .chip {
+        @apply inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600;
+    }
+
+    .nav-link {
+        @apply rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900;
+    }
+
+    .nav-link.active {
+        @apply bg-brand-50 text-brand-700;
+    }
 }
 
-.ant-select .ant-select-selector {
-    border: none !important;
-    box-shadow: none !important;
+/* Ant Design buttons: variants used across the app.
+   Selectors are doubled with .ant-btn so they beat antd's own hover styles. */
+.ant-btn.btn-primary,
+.ant-btn.btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+    @apply border-transparent bg-brand-600 font-semibold text-white shadow-sm;
 }
 
-.ant-select:focus-visible,
-.ant-select .ant-select-selector:focus-visible {
-    outline: none !important;
+.ant-btn.btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+    @apply bg-brand-700;
 }
 
-.ant-select-open {
-    outline: 1px solid #000 !important;
-    border: none !important;
+.ant-btn.btn-secondary {
+    @apply border-slate-300 bg-white font-semibold text-slate-700 shadow-sm;
 }
 
-.ant-select-selection-placeholder {
-    color: rgba(0, 0, 0, 0.25) !important;
-    font-size: .9rem;
+.ant-btn.btn-secondary:not(:disabled):not(.ant-btn-disabled):hover {
+    @apply border-slate-400 bg-slate-50 text-slate-900;
+}
+
+.ant-btn.btn-soft {
+    @apply border-transparent bg-brand-50 font-semibold text-brand-700;
+}
+
+.ant-btn.btn-soft:not(:disabled):not(.ant-btn-disabled):hover {
+    @apply border-transparent bg-brand-100 text-brand-800;
+}
+
+.ant-btn.btn-danger {
+    @apply border-transparent bg-red-600 font-semibold text-white shadow-sm;
+}
+
+.ant-btn.btn-danger:not(:disabled):not(.ant-btn-disabled):hover {
+    @apply border-transparent bg-red-700 text-white;
+}
+
+/* ---------- Ant Design field tweaks ---------- */
+.ant-select-selection-placeholder,
+.ant-picker-input > input::placeholder {
+    color: theme('colors.slate.400') !important;
+}
+
+.ant-select-multiple .ant-select-selector {
+    min-height: 48px;
 }
 
 @media (max-width: 639px) {
@@ -39,17 +114,17 @@
     .ant-picker-date-range-wrapper .ant-picker-panel:last-child {
         width: 0;
     }
-    
+
     .ant-picker-date-range-wrapper .ant-picker-panel:last-child .ant-picker-header {
         position: absolute;
         right: 0;
     }
-    
+
     .ant-picker-date-range-wrapper .ant-picker-panel:last-child .ant-picker-header .ant-picker-header-prev-btn,
     .ant-picker-date-range-wrapper .ant-picker-panel:last-child .ant-picker-header .ant-picker-header-view {
         visibility: hidden;
     }
-    
+
     .ant-picker-date-range-wrapper .ant-picker-panel:last-child .ant-picker-body {
         display: none;
     }
@@ -57,4 +132,16 @@
 
 .ant-picker-time-panel .ant-picker-time-panel-column {
     overflow-y: auto !important;
+}
+
+/* Toasts */
+.Toastify__toast {
+    @apply rounded-xl font-sans text-sm shadow-lift;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }

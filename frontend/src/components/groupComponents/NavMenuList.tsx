@@ -26,7 +26,7 @@ const NavMenuList = ({
 }: NavMenuListProps) => {
     const navigate = useNavigate();
     return (
-        <ul className={`flex flex-col md:flex-row items-start justify-between md:items-center`}>
+        <ul className={`flex flex-col items-stretch gap-1 md:flex-row md:items-center`}>
             {
                 Array.isArray(menuList) &&
                     menuList.length > 0 ? menuList.map((menu, index) => {
@@ -36,12 +36,12 @@ const NavMenuList = ({
                         return (
                             <li
                                 key={index}
-                                className='max-md:w-full font-semibold'
+                                className='max-md:w-full'
                                 onClick={onClick}
                             >
                                 <NavLink
                                     to={menu.path}
-                                    className={`nav-link flex items-center md:justify-end md:text-[0.9rem] lg:text-[1rem] hover:text-[#00bcd4] py-3 md:px-4 md:py-0`}
+                                    className={`nav-link flex items-center max-md:rounded-lg max-md:py-3 max-md:text-base`}
                                 >
                                     {menu.name}
                                 </NavLink>
@@ -49,25 +49,34 @@ const NavMenuList = ({
                         )
                     }) : ''
             }
-            <li className='hidden md:block ms-4'>
+            <li className='ms-3 hidden md:block'>
                 <AntPopover
                     trigger="click"
+                    arrow={false}
                     content={
-                        <div className='flex flex-col gap-2 min-w-[225px]'>
-                            <p className='font-semibold text-[#4b5563] text-[0.8rem] md:text-[0.9rem] lg:text-[1rem] tracking-[1px] ms-[0.4px]'>Name: <span>{userInfo?.name || 'Guest User'}</span></p>
-                            <p className='font-semibold text-[#4b5563] text-[0.8rem] md:text-[0.9rem] lg:text-[1rem] tracking-[1px] ms-[0.4px]'>Mail Id: <span>{userInfo?.email || '--'}</span></p>
-                            <div className="text-end">
+                        <div className='flex min-w-[260px] flex-col'>
+                            <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                                <ProfileLogo
+                                    imageURL={userInfo?.picture || ''}
+                                    name={userInfo?.name || 'Guest User'}
+                                />
+                                <div className="min-w-0">
+                                    <p className='truncate text-sm font-semibold text-slate-900'>{userInfo?.name || 'Guest User'}</p>
+                                    <p className='truncate text-xs text-slate-500'>{userInfo?.email || 'Not signed in'}</p>
+                                </div>
+                            </div>
+                            <div className="pt-3">
                                 {
                                     userInfo?.name ?
                                         <Button
-                                            className='btn !border-[#00bcd4] !text-[rgb(0,188,212)] bg-[rgba(0,188,212,.1)] hover:!bg-[rgba(0,188,212,.2)] text-sm md:text-base px-4 py-2 w-fit h-[30px]'
+                                            className='btn-secondary h-9 w-full text-sm'
                                             loading={isLoading}
                                             onClick={signout}
                                         >
                                             Sign out
                                         </Button> :
                                         <Button
-                                            className='btn !border-[#00bcd4] !text-[rgb(0,188,212)] bg-[rgba(0,188,212,.1)] hover:!bg-[rgba(0,188,212,.2)] text-sm md:text-base px-4 py-2 w-fit h-[30px]'
+                                            className='btn-primary h-9 w-full text-sm'
                                             onClick={()=>navigate('/sign-in')}
                                         >
                                             Sign in
@@ -78,12 +87,12 @@ const NavMenuList = ({
                     }
                     placement="bottomRight"
                 >
-                    <>
+                    <button type="button" className="rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100" aria-label="Account menu">
                         <ProfileLogo
                             imageURL={userInfo?.picture || ''}
                             name={userInfo?.name || 'Guest User'}
                         />
-                    </>
+                    </button>
                 </AntPopover>
             </li>
         </ul>

@@ -10,6 +10,7 @@ import { AppDispatch, authUser, RootState } from "../../store";
 import { formatLabel, validateForm } from "../../utilities/commonFunction";
 
 import Button from "../baseComponents/Button";
+import AuthLayout from "../groupComponents/AuthLayout";
 import { EyeCloseIcon, EyeOpenIcon, GoogleIcon } from "../../icons";
 
 const SignInPage = () => {
@@ -115,71 +116,68 @@ const SignInPage = () => {
         })
     }
     return (
-        <div className="auth-page-wrapper flex flex-1 flex-col justify-center bg-gray h-[100vh]">
-            <div className="bg-white border shadow-md rounded-lg sm:mx-auto sm:w-full sm:max-w-[480px] px-4 py-12 sm:px-12">
-                <h1 className='text-base lg:text-lg text-center uppercase tracking-[3px] font-[800] text-[#00bcd4] cursor-pointer' onClick={() => navigate('/')}>Plan & Learn</h1>
-                <form className="mt-8" onSubmit={(e) => onSubmitHandler(e)}>
-                    <div className="mb-8">
-                        <div className="relative">
-                            <input
-                                type="email"
-                                className="border border-[#6b7280] outline-none rounded-md text-xs lg:text-sm sm:leading-6 h-[45px] md:h-[50px] z-10 px-[11px] w-full"
-                                name="email"
-                                placeholder="Enter email"
-                                autoComplete={'off'}
-                                onChange={(e) => onChangeHandler(e)}
-                                value={formData.email}
-                            />
-                        </div>
-                        <small className={"error mt-0.5 text-xs lg:text-sm font-[500] text-red-600 absolute"}>{errorMsg.email}</small>
+        <AuthLayout title="Welcome back" subtitle="Sign in to continue to your study plans.">
+            <Button
+                className='btn-secondary h-11 w-full'
+                loading={isOauthLoading}
+                icon={<GoogleIcon />}
+                onClick={() => {
+                    signIn();
+                }}
+            >
+                Continue with Google
+            </Button>
+            <AntDivider plain className="!my-6 !text-xs !text-slate-400">or sign in with email</AntDivider>
+            <form noValidate onSubmit={(e) => onSubmitHandler(e)}>
+                <div className="mb-3">
+                    <label htmlFor="email" className="form-label">Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        className={`form-input ${errorMsg.email ? '!border-red-400 focus:!ring-red-100' : ''}`}
+                        name="email"
+                        placeholder="you@example.com"
+                        autoComplete={'off'}
+                        onChange={(e) => onChangeHandler(e)}
+                        value={formData.email}
+                    />
+                    <small className={"error form-error"}>{errorMsg.email}</small>
+                </div>
+                <div className="mb-4">
+                    <label htmlFor="password" className="form-label">Password</label>
+                    <div className="relative">
+                        <input
+                            type={showPassword ? 'text' : 'password'}
+                            name={"password"}
+                            id={"password"}
+                            className={`form-input pr-11 ${errorMsg.password ? '!border-red-400 focus:!ring-red-100' : ''}`}
+                            placeholder={"Enter your password"}
+                            autoComplete={'off'}
+                            onChange={(e) => onChangeHandler(e)}
+                            value={formData.password}
+                        />
+                        <button
+                            type="button"
+                            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 hover:text-slate-700"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            onClick={() => setShowPassword(!showPassword)}
+                        >
+                            {showPassword ? <EyeOpenIcon /> : <EyeCloseIcon />}
+                        </button>
                     </div>
-                    <div className="mb-8">
-                        <div className="relative">
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                name={"password"}
-                                id={"password"}
-                                className={`border border-[#6b7280] outline-none rounded-md text-xs lg:text-sm sm:leading-6 h-[45px] md:h-[50px] z-10 px-[11px] w-full`}
-                                placeholder={"Enter password"}
-                                autoComplete={'off'}
-                                onChange={(e) => onChangeHandler(e)}
-                                value={formData.password}
-                            />
-                            {
-                                showPassword ?
-                                    <span className="absolute right-3 top-3 md:top-4" onClick={() => setShowPassword(false)}>
-                                        <EyeOpenIcon />
-                                    </span> :
-                                    <span className="absolute right-3 top-3 md:top-4" onClick={() => setShowPassword(true)}>
-                                        <EyeCloseIcon />
-                                    </span>
-                            }
-                        </div>
-                        <small className={"error mt-0.5 text-xs lg:text-sm font-[500] text-red-600 absolute"}>{errorMsg.password}</small>
-                    </div>
-                    <Button
-                        type='Submit'
-                        className='bg-[#00bcd4] text-[#fff] uppercase hover:!text-[#00bcd4] border-[#00bcd4] focus-visible:outline-0 rounded-md py-4 lg:py-5 text-sm/6 font-semibold w-full'
-                        loading={isLoading}
-                        onClick={() => setIsLoading(true)}
-                    >
-                        Sign in
-                    </Button>
-                </form>
-                <AntDivider><small>or sign in with</small></AntDivider>
+                    <small className={"error form-error"}>{errorMsg.password}</small>
+                </div>
                 <Button
-                    className='border !border-black rounded-md py-4 lg:py-5 text-sm/6 font-semibold w-full hover:!bg-[rgba(0,58,228,.04)]'
-                    loading={isOauthLoading}
-                    icon={<GoogleIcon />}
-                    onClick={() => {
-                        signIn();
-                    }}
+                    type='Submit'
+                    className='btn-primary h-11 w-full'
+                    loading={isLoading}
+                    onClick={() => setIsLoading(true)}
                 >
-                    Continue with Google
+                    Sign in
                 </Button>
-                <p className='text-[0.8rem] sm:text-[0.9rem] lg:text-[1rem] text-center mt-4'>Don't have an account?<NavLink to='/sign-up' className={`text-[#00bcd4] ps-1 underline hover:text-[rgba(3,169,244,0.7)]`}>Sign up</NavLink></p>
-            </div>
-        </div>
+            </form>
+            <p className='mt-6 text-center text-sm text-slate-600'>Don't have an account?<NavLink to='/sign-up' className={`ps-1 font-semibold text-brand-700 hover:text-brand-800`}>Sign up</NavLink></p>
+        </AuthLayout>
     )
 }
 

@@ -6,7 +6,7 @@ export const EyeCloseIcon = () => {
             height="20"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#333"
+            stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
