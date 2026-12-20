@@ -11,7 +11,7 @@ import { addStudyPlan, AppDispatch, checkStudyPlanOverlap, getGenerateStudyPlan,
 import { AddPlannerDataType, PlannerResponseDataType } from '../../types';
 import { convertToHoursAndMinutes, extractFormattedDate, getShortDay } from '../../utilities/commonFunction';
 import {
-    DATE_FORMAT, daysInRange, datePresets, FIELD_ORDER, MAX_PLAN_DAYS, PlanFormErrors, TIME_FORMAT, TIME_PRESETS,
+    clearLastSchedule, DATE_FORMAT, daysInRange, datePresets, FIELD_ORDER, GOAL_MAX, loadLastSchedule, MAX_PLAN_DAYS, saveLastSchedule, PlanFormErrors, TIME_FORMAT, TIME_PRESETS,
     timeWarning, TOPIC_MAX, validatePlanForm, windowMinutes,
 } from '../../utilities/planForm';
 import { formatMinutes } from '../../utilities/planUtils';
@@ -45,15 +45,18 @@ const AddPlannerPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const initialValues: AddPlannerDataType = {
+    // Start with the daily time and study days used last time in this browser, if any.
+    const [lastSchedule] = useState(loadLastSchedule);
+    const [formDate, setFormDate] = useState<AddPlannerDataType>(() => ({
         topic: "",
+        goal: "",
         level: "",
         dateRange: [],
-        timeRange: [],
-        schedule: [],
-    }
-    const [formDate, setFormDate] = useState(initialValues);
-    const { topic, level, dateRange, timeRange, schedule } = formDate;
+        timeRange: lastSchedule?.timeRange ?? [],
+        schedule: lastSchedule?.schedule ?? [],
+    }));
+    const { topic, goal = "", level, dateRange, timeRange, schedule } = formDate;
+    const [showRemembered, setShowRemembered] = useState(!!lastSchedule);
     const [data, setData] = useState<PlannerResponseDataType>({
         topic: '',
         levelOfExpertise: '',
@@ -86,6 +89,11 @@ const AddPlannerPage = () => {
     const minutes = windowMinutes(timeRange);
     const presetsForDates = useMemo(() => datePresets(), []);
     const update = (patch: Partial<AddPlannerDataType>) => setFormDate((prev) => ({ ...prev, ...patch }));
+    const clearRemembered = () => {
+        clearLastSchedule();
+        update({ timeRange: [], schedule: [] });
+        setShowRemembered(false);
+    };
 
     // Early warning: once dates, time and days are valid, check for clashes with the user's saved plans.
     useEffect(() => {
@@ -148,6 +156,7 @@ const AddPlannerPage = () => {
         const field = FIELD_ORDER.find((f) => errs[f]);
         const selector = {
             topic: '#topic',
+            goal: '#goal',
             level: 'input[name="level"]',
             dateRange: '#study-dates',
             timeRange: '#daily-time',
@@ -165,7 +174,9 @@ const AddPlannerPage = () => {
             focusFirstError(errors);
             return;
         }
-        const planInput = { ...formDate, topic: formDate.topic.trim() };
+        saveLastSchedule({ timeRange, schedule });
+        const cleanGoal = goal.trim();
+        const planInput: AddPlannerDataType = { ...formDate, topic: formDate.topic.trim(), goal: cleanGoal || undefined };
         const data = {
             ...planInput,
             userId: userInfo?.id || null,
@@ -224,11 +235,45 @@ const AddPlannerPage = () => {
                                 </div>
 
                                 <div className="lg:col-span-2">
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor="goal" className="form-label">
+                                            What's your goal? <span className="font-normal text-slate-400">(optional)</span>
+                                        </label>
+                                        <span className={`text-xs tabular-nums ${goal.length > GOAL_MAX ? 'font-semibold text-red-600' : 'text-slate-400'}`} aria-hidden="true">
+                                            {goal.length}/{GOAL_MAX}
+                                        </span>
+                                    </div>
+                                    <input
+                                        className={`form-input ${visibleErrors.goal ? '!border-red-400 focus:!ring-red-100' : ''}`}
+                                        type="text"
+                                        name="goal"
+                                        id="goal"
+                                        maxLength={GOAL_MAX + 20}
+                                        autoComplete="off"
+                                        placeholder="e.g. Pass a certification exam, build a portfolio project"
+                                        aria-invalid={!!visibleErrors.goal}
+                                        aria-describedby="goal-help goal-error"
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => update({ goal: e.target.value })}
+                                        value={goal}
+                                    />
+                                    <p id="goal-help" className="mt-1.5 text-xs text-slate-500">Helps shape the objectives and sessions around what you want to achieve.</p>
+                                    <FieldError id="goal-error" message={visibleErrors.goal} />
+                                </div>
+
+                                <div className="lg:col-span-2">
                                     <LevelPicker value={level} onChange={(value) => update({ level: value })} error={visibleErrors.level} />
                                     <FieldError id="level-error" message={visibleErrors.level} />
                                 </div>
 
                                 {/* When */}
+                                {showRemembered && (
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-inset ring-slate-200 lg:col-span-2">
+                                        <span>Daily time and study days are filled in from your last plan.</span>
+                                        <button type="button" onClick={clearRemembered} className="font-semibold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-200 rounded">
+                                            Clear
+                                        </button>
+                                    </div>
+                                )}
                                 <div>
                                     <label htmlFor="study-dates" className="form-label">Study dates</label>
                                     <AntRangePicker

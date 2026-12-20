@@ -12,6 +12,7 @@ export const TIME_FORMAT = 'hh:mm A';
 // Limits shared with the backend validation (backend/controllers/aiController.js).
 export const TOPIC_MAX = 150;
 export const TOPIC_MIN = 2;
+export const GOAL_MAX = 200;
 export const MAX_PLAN_DAYS = 366;      // end may be at most 366 days after start
 export const MIN_SESSION_MINUTES = 15;
 export const LONG_SESSION_MINUTES = 4 * 60;
@@ -20,11 +21,11 @@ export const ALL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 export const WEEKDAYS = ALL_DAYS.slice(0, 5);
 export const WEEKENDS = ALL_DAYS.slice(5);
 
-export type PlanFormField = 'topic' | 'level' | 'dateRange' | 'timeRange' | 'schedule';
+export type PlanFormField = 'topic' | 'goal' | 'level' | 'dateRange' | 'timeRange' | 'schedule';
 export type PlanFormErrors = Partial<Record<PlanFormField, string>>;
 
 // The order fields appear in, used to focus the first one with a problem.
-export const FIELD_ORDER: PlanFormField[] = ['topic', 'level', 'dateRange', 'timeRange', 'schedule'];
+export const FIELD_ORDER: PlanFormField[] = ['topic', 'goal', 'level', 'dateRange', 'timeRange', 'schedule'];
 
 const parseDates = (dateRange: string[] = []) => {
     if (dateRange.length !== 2 || !dateRange[0] || !dateRange[1]) return null;
@@ -78,6 +79,8 @@ export const validatePlanForm = (form: AddPlannerDataType): PlanFormErrors => {
     if (!topic) errors.topic = 'Enter what you want to learn.';
     else if (topic.length < TOPIC_MIN) errors.topic = `Use at least ${TOPIC_MIN} characters.`;
     else if (topic.length > TOPIC_MAX) errors.topic = `Keep it under ${TOPIC_MAX} characters.`;
+
+    if ((form.goal || '').trim().length > GOAL_MAX) errors.goal = `Keep your goal under ${GOAL_MAX} characters.`;
 
     if (!form.level) errors.level = 'Choose your current level.';
 
@@ -134,3 +137,43 @@ export const LEVEL_CHOICES = [
     { value: 'Intermediate', label: 'Intermediate', hint: 'Know the basics' },
     { value: 'Advanced', label: 'Advanced', hint: 'Want depth and practice' },
 ];
+
+
+// ---- Remember the last daily time and study days (this browser only) ----
+
+const LAST_SCHEDULE_KEY = 'planLearn:lastSchedule';
+
+export type LastSchedule = { timeRange: string[]; schedule: string[] };
+
+// Returns the saved time and days, or null if nothing valid is saved.
+export const loadLastSchedule = (): LastSchedule | null => {
+    try {
+        const raw = localStorage.getItem(LAST_SCHEDULE_KEY);
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        const timeRange = Array.isArray(saved?.timeRange) ? saved.timeRange : [];
+        const schedule = Array.isArray(saved?.schedule) ? saved.schedule.filter((d: unknown) => ALL_DAYS.includes(d as string)) : [];
+        const timeOk = timeRange.length === 2 && timeRange.every((t: unknown) => typeof t === 'string' && dayjs(t, TIME_FORMAT, true).isValid())
+            && (windowMinutes(timeRange) ?? 0) >= MIN_SESSION_MINUTES;
+        if (!timeOk || schedule.length === 0) return null;
+        return { timeRange, schedule };
+    } catch {
+        return null;
+    }
+};
+
+export const saveLastSchedule = (value: LastSchedule) => {
+    try {
+        localStorage.setItem(LAST_SCHEDULE_KEY, JSON.stringify(value));
+    } catch {
+        // Storage can be full or blocked; remembering is only a convenience.
+    }
+};
+
+export const clearLastSchedule = () => {
+    try {
+        localStorage.removeItem(LAST_SCHEDULE_KEY);
+    } catch {
+        // Ignore: see saveLastSchedule.
+    }
+};

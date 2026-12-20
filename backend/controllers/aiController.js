@@ -8,6 +8,7 @@ import { AiError, generateStudyPlanWithAi } from '../utils/gemini.js';
 dayjs.extend(customParseFormat);
 
 const LEVELS = ['Begineer', 'Beginner', 'Intermediate', 'Advanced'];
+const GOAL_MAX = 200;
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const badRequest = (res, message) => {
@@ -19,12 +20,20 @@ const badRequest = (res, message) => {
 // @route   POST /api/study-plan/generate
 // @access  Public (rate limited)
 const generateStudyPlan = asyncHandler(async (req, res) => {
-    const { topic, level, dateRange, timeRange, schedule } = req.body || {};
+    const { topic, goal, level, dateRange, timeRange, schedule } = req.body || {};
 
     // Validate input so the prompt can't be abused or broken.
     const cleanTopic = typeof topic === 'string' ? topic.trim() : '';
     if (cleanTopic.length < 2 || cleanTopic.length > 150) {
         badRequest(res, 'Please enter a topic between 2 and 150 characters.');
+    }
+    // Goal is optional. Keep it to one plain line so it can't reshape the prompt.
+    if (goal !== undefined && goal !== null && typeof goal !== 'string') {
+        badRequest(res, 'Please enter your goal as text.');
+    }
+    const cleanGoal = typeof goal === 'string' ? goal.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    if (cleanGoal.length > GOAL_MAX) {
+        badRequest(res, `Please keep your goal under ${GOAL_MAX} characters.`);
     }
     if (!LEVELS.includes(level)) {
         badRequest(res, 'Please select a valid level of expertise.');
@@ -50,6 +59,7 @@ const generateStudyPlan = asyncHandler(async (req, res) => {
 
     const prompt = generateAiPrompt({
         topic: cleanTopic,
+        goal: cleanGoal,
         level,
         dateRange,
         timeRange,
