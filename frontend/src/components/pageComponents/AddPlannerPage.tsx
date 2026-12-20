@@ -21,7 +21,7 @@ import CheckList from '../groupComponents/CheckList';
 import AILoader from '../baseComponents/AILoader';
 import Divider from '../baseComponents/Divider';
 import Modal from '../baseComponents/Modal';
-import { AddEventIcon, AuthIcon } from '../../icons';
+import { AddEventIcon } from '../../icons';
 
 dayjs.extend(customParseFormat);
 dayjs.extend(weekday);
@@ -343,7 +343,16 @@ const AddPlannerPage = () => {
                 footer={false}
             >
                 <div className="flex flex-col items-center px-2 py-4 text-center">
-                    <AuthIcon className='h-[160px] w-[220px] md:h-[180px] md:w-[260px]' />
+                    {/* Plain image file: downloaded only when this dialog opens, not with the app's JavaScript. */}
+                    <img
+                        src="/auth-illustration.svg"
+                        alt=""
+                        width={260}
+                        height={217}
+                        loading="lazy"
+                        decoding="async"
+                        className='h-[160px] w-[220px] object-contain md:h-[180px] md:w-[260px]'
+                    />
                     <h3 className='mt-4 text-lg font-semibold text-slate-900'>Sign in to save your plan</h3>
                     <p className="mt-1 text-sm text-slate-500">Create a free account or sign in to keep this plan and track your progress.</p>
                     <div className="mt-6 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
