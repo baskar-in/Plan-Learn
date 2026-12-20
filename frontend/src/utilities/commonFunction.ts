@@ -3,10 +3,10 @@ import { dayNameToNumber } from "./constants";
 
 export const profileName = (name: string) => {
     let result = "";
-    let processedName = name ? name.split(" ") : "NA"
-    processedName.length < 2 ?
-        result = processedName[0].charAt(0) :
-        result = processedName[0].charAt(0) + processedName[1].charAt(0);
+    const processedName = name ? name.split(" ") : "NA"
+    result = processedName.length < 2
+        ? processedName[0].charAt(0)
+        : processedName[0].charAt(0) + processedName[1].charAt(0);
     return result.toUpperCase();
 };
 

@@ -8,7 +8,7 @@ const SafeLink = ({ url, children }: SafeLinkProps) => {
         try {
             new URL(url);
             return true;
-        } catch (error) {
+        } catch {
             return false;
         }
     };

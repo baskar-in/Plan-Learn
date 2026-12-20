@@ -8,7 +8,7 @@ import weekday from "dayjs/plugin/weekday";
 import updateLocale from "dayjs/plugin/updateLocale";
 
 import { addStudyPlan, AppDispatch, checkStudyPlanOverlap, getGenerateStudyPlan, RootState } from '../../store';
-import { AddPlannerDataType, PlannerResponseDataType } from '../../types';
+import { AddPlannerDataType, PlanDay, PlannerResponseDataType } from '../../types';
 import { convertToHoursAndMinutes, extractFormattedDate, getShortDay } from '../../utilities/commonFunction';
 import {
     clearLastSchedule, DATE_FORMAT, daysInRange, datePresets, FIELD_ORDER, GOAL_MAX, loadLastSchedule, MAX_PLAN_DAYS, saveLastSchedule, PlanFormErrors, TIME_FORMAT, TIME_PRESETS,
@@ -75,7 +75,7 @@ const AddPlannerPage = () => {
         },
         adjustments: [],
     })
-    const [activitiesData, setActivitiesData] = useState<{ [key: string]: any; }[]>([]);
+    const [activitiesData, setActivitiesData] = useState<PlanDay[]>([]);
     const [isGenerate, setIsGenerate] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     // Field messages appear after the first Generate attempt, then update as the user fixes things.
@@ -108,41 +108,47 @@ const AddPlannerPage = () => {
     }, [userInfo?.id, dateRange, timeRange, schedule]);
 
     useEffect(() => {
-        if (generateStudyPlan['personalizedStudyPlan']) {
-            const { userProfile, topicOverview, learningObjectives, studySchedule: { dayOverview }, learningResources, assessment: { methods, frequency }, adjustments: { guidance } } = generateStudyPlan?.personalizedStudyPlan;
-            const [start, end] = extractFormattedDate(userProfile?.studyDuration);
+        const plan = generateStudyPlan?.personalizedStudyPlan;
+        if (plan) {
+            const { userProfile, topicOverview, learningObjectives = [], studySchedule, learningResources = {}, assessment, adjustments } = plan;
+            const [start, end] = extractFormattedDate(userProfile?.studyDuration ?? '');
 
-            const newData = {
-                topic: topicOverview?.topic,
-                levelOfExpertise: userProfile?.levelOfExpertise,
+            const newData: PlannerResponseDataType = {
+                topic: topicOverview?.topic ?? '',
+                levelOfExpertise: userProfile?.levelOfExpertise ?? '',
                 studyDuration: `${start && end ? `${start} - ${end}` : ''}`,
-                studyTime: userProfile?.studyTime,
-                studyDays: getShortDay(userProfile?.studyDays),
-                totalTimeCommitment: convertToHoursAndMinutes(userProfile?.totalTimeCommitment),
-                significance: topicOverview?.significance,
-                applications: topicOverview?.applications,
+                studyTime: userProfile?.studyTime ?? '',
+                studyDays: getShortDay(userProfile?.studyDays ?? []),
+                totalTimeCommitment: convertToHoursAndMinutes(userProfile?.totalTimeCommitment ?? ''),
+                significance: topicOverview?.significance ?? '',
+                applications: topicOverview?.applications ?? [],
                 learningObjectives,
-                dayOverview,
+                dayOverview: studySchedule?.dayOverview ?? [],
                 learningResources,
                 assessment: {
-                    methods,
-                    frequency
+                    methods: assessment?.methods ?? [],
+                    frequency: assessment?.frequency ?? ''
                 },
-                adjustments: guidance
+                adjustments: adjustments?.guidance ?? []
             }
             setData(newData)
             setIsGenerate(true);
         }
     }, [generateStudyPlan])
     useEffect(() => {
-        data && data.dayOverview && setActivitiesData([...data.dayOverview])
+        if (data?.dayOverview) setActivitiesData([...data.dayOverview]);
     }, [data])
 
     const addPlan = () => {
         if (userInfo?.id && data) {
-            const { significance, applications, learningObjectives, adjustments, ...filteredData } = data;
-            const finalData: Omit<PlannerResponseDataType, "significance" | "applications" | "learningObjectives" | "adjustments"> = {
-                ...filteredData,
+            // These parts are shown only while generating; they aren't saved with the plan.
+            const filteredData: Partial<PlannerResponseDataType> = { ...data };
+            delete filteredData.significance;
+            delete filteredData.applications;
+            delete filteredData.learningObjectives;
+            delete filteredData.adjustments;
+            const finalData = {
+                ...(filteredData as Omit<PlannerResponseDataType, "significance" | "applications" | "learningObjectives" | "adjustments">),
                 dayOverview: activitiesData,
                 userId: userInfo?.id
             }

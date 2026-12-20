@@ -1,0 +1,62 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (typecheck, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc -b
+      - name: Lint
+        run: npm run lint -- --max-warnings=0
+      - name: Build
+        run: npm run build
+        env:
+          # Placeholders: the build only needs these to exist, not to be real.
+          VITE_API_BASE_URL: https://plan-learn-backend.vercel.app
+          VITE_GOOGLE_CLIENT_ID: ci-placeholder
+
+  backend:
+    name: Backend (load modules, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ORIGIN_BASE_URL: https://plan-learn-frontend.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # --ignore-scripts skips the root "install" script, which would change package.json.
+      - run: npm ci --ignore-scripts
+      - name: Check server syntax
+        run: node --check backend/server.js
+      - name: Load every backend module
+        run: node scripts/check-backend.mjs
+      - name: Tests
+        run: node --test "backend/tests/*.test.mjs"

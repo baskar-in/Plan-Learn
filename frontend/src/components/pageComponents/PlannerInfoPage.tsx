@@ -51,8 +51,8 @@ const PlannerInfoPage = () => {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
     useEffect(() => {
-        id && dispatch(getStudyPlanInfo(id))
-    }, [id])
+        if (id) dispatch(getStudyPlanInfo(id));
+    }, [dispatch, id])
     useEffect(() => {
         if (studyPlanInfo) {
             const { _id, topic, levelOfExpertise, studyDuration, studyTime, studyDays, totalTimeCommitment, dayOverview, learningResources, assessment: { methods }, studyPlanStatus } = studyPlanInfo;
@@ -176,7 +176,7 @@ const PlannerInfoPage = () => {
                                                 <ul role="list" className="space-y-4">
                                                     {
                                                         Object.entries(activities).length > 0 &&
-                                                        Object.entries(activities).map(([id, _activityData], index) => {
+                                                        Object.keys(activities).map((id, index) => {
                                                             const endActivity = day.activities.find((activity: { _id: string }) => activity._id === Object.entries(activities)?.[`${(index + 1)}`]?.[0]);
                                                             const foundActivity = day.activities.find((activity: { _id: string }) => activity._id === id);
                                                             if (!foundActivity) return null;

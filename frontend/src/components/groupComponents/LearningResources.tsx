@@ -1,17 +1,9 @@
 import Divider from "../baseComponents/Divider"
 import SafeLink from "../baseComponents/SafeLink"
+import { LearningResourcesType } from "../../types"
 
 type LearningResourcesProps = {
-    learningResources: {
-        [key: string]: {
-            title?: string,
-            author?: string,
-            platform?: string,
-            courseTitle?: string,
-            link?: string,
-            description: string,
-        }[]
-    }
+    learningResources: LearningResourcesType
 }
 
 const sectionMeta = (key: string) => {
