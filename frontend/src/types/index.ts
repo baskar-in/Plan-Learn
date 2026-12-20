@@ -20,6 +20,7 @@ export type UserInfoSliceType = {
 
 export type AddPlannerDataType = {
     topic: string;
+    goal?: string;
     level: string;
     dateRange: string[];
     timeRange: string[];
