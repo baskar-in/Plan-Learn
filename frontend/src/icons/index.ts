@@ -1,5 +1,4 @@
 export { AddEventIcon } from './AddEventIcon';
-export { AuthIcon } from './AuthIcon';
 export { BackIcon } from './BackIcon';
 export { CalendarIcon } from './CalendarIcon';
 export { CheckBoxIcon } from './CheckBoxIcon';
