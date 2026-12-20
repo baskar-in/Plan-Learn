@@ -199,3 +199,14 @@ export const levelIndex = (level: string = '') => {
     if (l.startsWith('adv')) return 2;
     return -1;
 };
+
+
+// True when a learning-resources object has at least one group with items in it.
+export const hasResources = (resources?: Record<string, unknown[]>) =>
+    !!resources && Object.values(resources).some((items) => Array.isArray(items) && items.length > 0);
+
+// A list that may arrive as one sentence; returns non-empty strings only.
+export const toList = (value: unknown): string[] => {
+    if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string' && v.trim() !== '');
+    return typeof value === 'string' && value.trim() ? [value.trim()] : [];
+};

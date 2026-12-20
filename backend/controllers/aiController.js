@@ -4,6 +4,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 
 import { generateAiPrompt } from '../utils/aiPrompt.js';
 import { AiError, generateStudyPlanWithAi } from '../utils/gemini.js';
+import { normalizePlan } from '../utils/normalizePlan.js';
 
 dayjs.extend(customParseFormat);
 
@@ -67,7 +68,11 @@ const generateStudyPlan = asyncHandler(async (req, res) => {
     });
 
     try {
-        const plan = await generateStudyPlanWithAi(prompt);
+        const plan = normalizePlan(await generateStudyPlanWithAi(prompt), { topic: cleanTopic });
+        if (plan.personalizedStudyPlan.studySchedule.dayOverview.length === 0) {
+            console.error('Gemini: plan has no usable schedule');
+            throw new AiError(502, 'The AI returned a plan without a schedule. Please try again.');
+        }
         res.status(200).json({ response: plan, message: 'Study plan generated successfully' });
     } catch (error) {
         if (error instanceof AiError) {

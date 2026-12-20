@@ -14,7 +14,7 @@ import {
     clearLastSchedule, DATE_FORMAT, daysInRange, datePresets, FIELD_ORDER, GOAL_MAX, loadLastSchedule, MAX_PLAN_DAYS, saveLastSchedule, PlanFormErrors, TIME_FORMAT, TIME_PRESETS,
     timeWarning, TOPIC_MAX, validatePlanForm, windowMinutes,
 } from '../../utilities/planForm';
-import { formatMinutes } from '../../utilities/planUtils';
+import { formatMinutes, hasResources, toList } from '../../utilities/planUtils';
 
 import Button from '../baseComponents/Button';
 import Activities from '../groupComponents/Activities';
@@ -121,15 +121,15 @@ const AddPlannerPage = () => {
                 studyDays: getShortDay(userProfile?.studyDays ?? []),
                 totalTimeCommitment: convertToHoursAndMinutes(userProfile?.totalTimeCommitment ?? ''),
                 significance: topicOverview?.significance ?? '',
-                applications: topicOverview?.applications ?? [],
-                learningObjectives,
+                applications: toList(topicOverview?.applications),
+                learningObjectives: toList(learningObjectives),
                 dayOverview: studySchedule?.dayOverview ?? [],
                 learningResources,
                 assessment: {
-                    methods: assessment?.methods ?? [],
+                    methods: toList(assessment?.methods),
                     frequency: assessment?.frequency ?? ''
                 },
-                adjustments: adjustments?.guidance ?? []
+                adjustments: toList(adjustments?.guidance)
             }
             setData(newData)
             setIsGenerate(true);
@@ -172,6 +172,11 @@ const AddPlannerPage = () => {
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         el?.focus({ preventScroll: true });
     };
+
+    const hasSignificance = !!data.significance?.trim();
+    const hasApplications = data.applications.length > 0;
+    const hasAssessment = data.assessment.methods.length > 0;
+    const hasGuidance = data.adjustments.length > 0;
 
     const submitHandler = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -412,45 +417,60 @@ const AddPlannerPage = () => {
                                         levelOfExpertise={data?.levelOfExpertise}
                                         totalTimeCommitment={data?.totalTimeCommitment}
                                     />
-                                    <div className="significance grid gap-4 lg:grid-cols-3">
-                                        <div className="lg:col-span-2">
-                                            <Divider>Why it matters</Divider>
-                                            <p className='text-sm leading-relaxed text-slate-700 sm:text-base'>{data?.significance}</p>
-                                        </div>
-                                        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-5">
-                                            <p className="text-sm font-semibold text-slate-900">Applications</p>
-                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                {
-                                                    data?.applications && Array.isArray(data.applications) ?
-                                                        data.applications.map((app, index) => (
+                                    {/* Each section shows only when the AI sent something for it. */}
+                                    {(hasSignificance || hasApplications) && (
+                                        <div className={`significance grid gap-4 ${hasSignificance && hasApplications ? 'lg:grid-cols-3' : ''}`}>
+                                            {hasSignificance && (
+                                                <div className={hasApplications ? 'lg:col-span-2' : ''}>
+                                                    <Divider>Why it matters</Divider>
+                                                    <p className='text-sm leading-relaxed text-slate-700 sm:text-base'>{data.significance}</p>
+                                                </div>
+                                            )}
+                                            {hasApplications && (
+                                                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-5">
+                                                    <p className="text-sm font-semibold text-slate-900">Applications</p>
+                                                    <div className="mt-3 flex flex-wrap gap-2">
+                                                        {data.applications.map((app, index) => (
                                                             <span key={index} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200">{app}</span>
-                                                        )) :
-                                                        <span className="text-sm text-slate-700">{data.applications}</span>
-                                                }
-                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
-                                    </div>
-                                    <div className="learning-objectives">
-                                        <Divider>Learning objectives</Divider>
-                                        <CheckList items={data?.learningObjectives} />
-                                    </div>
-                                    <div className="study-schedule">
-                                        <Divider>Schedule</Divider>
-                                        <Activities activityOverview={activitiesData} />
-                                    </div>
-                                    <div className="learning-resources">
-                                        <LearningResources learningResources={data?.learningResources} />
-                                    </div>
-                                    <div className="grid gap-10 lg:grid-cols-2">
-                                        <div className="assessment">
-                                            <Divider>Assessment</Divider>
-                                            <CheckList items={data?.assessment?.methods} />
+                                    )}
+                                    {data.learningObjectives.length > 0 && (
+                                        <div className="learning-objectives">
+                                            <Divider>Learning objectives</Divider>
+                                            <CheckList items={data.learningObjectives} />
                                         </div>
-                                        <div className="guidance">
-                                            <Divider>Guidance</Divider>
-                                            <CheckList items={data?.adjustments} />
+                                    )}
+                                    {activitiesData.length > 0 && (
+                                        <div className="study-schedule">
+                                            <Divider>Schedule</Divider>
+                                            <Activities activityOverview={activitiesData} />
                                         </div>
-                                    </div>
+                                    )}
+                                    {hasResources(data.learningResources) && (
+                                        <div className="learning-resources">
+                                            <LearningResources learningResources={data.learningResources} />
+                                        </div>
+                                    )}
+                                    {(hasAssessment || hasGuidance) && (
+                                        <div className={`grid gap-10 ${hasAssessment && hasGuidance ? 'lg:grid-cols-2' : ''}`}>
+                                            {hasAssessment && (
+                                                <div className="assessment">
+                                                    <Divider>Assessment</Divider>
+                                                    <CheckList items={data.assessment.methods} />
+                                                </div>
+                                            )}
+                                            {hasGuidance && (
+                                                <div className="guidance">
+                                                    <Divider>Guidance</Divider>
+                                                    <CheckList items={data.adjustments} />
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                     <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50 p-6 text-center sm:flex-row sm:justify-between sm:text-left">
                                         <p className="text-sm font-medium text-slate-700">Happy with this plan? Save it to track your progress.</p>
                                         <Button

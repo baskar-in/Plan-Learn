@@ -20,6 +20,7 @@ import Divider from "../baseComponents/Divider";
 import Modal from "../baseComponents/Modal";
 import PlannerInfoLoader from "../../skeletonLoaders/PlannerInfoLoader";
 import { BackIcon, CheckBoxIcon, DeleteIcon } from "../../icons";
+import { hasResources, toList } from "../../utilities/planUtils";
 
 dayjs.extend(customParseFormat);
 dayjs.extend(weekday);
@@ -267,13 +268,17 @@ const PlannerInfoPage = () => {
                                     }
                                 </div>
                             </div>
-                            <div className="learning-resources">
-                                <LearningResources learningResources={infoData?.learningResources} />
-                            </div>
-                            <div className="assessment">
-                                <Divider>Assessment</Divider>
-                                <CheckList items={infoData.assessment.methods} />
-                            </div>
+                            {hasResources(infoData?.learningResources) && (
+                                <div className="learning-resources">
+                                    <LearningResources learningResources={infoData.learningResources} />
+                                </div>
+                            )}
+                            {toList(infoData?.assessment?.methods).length > 0 && (
+                                <div className="assessment">
+                                    <Divider>Assessment</Divider>
+                                    <CheckList items={toList(infoData.assessment.methods)} />
+                                </div>
+                            )}
                         </div>
                     </div>
             }

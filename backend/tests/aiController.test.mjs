@@ -4,6 +4,12 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 
 let lastPrompt = '';
+const goodReply = {
+    personalizedStudyPlan: {
+        studySchedule: { dayOverview: [{ date: 'Dec 21, 2026 (Monday)', activities: [{ time: '07:00 PM - 08:00 PM', type: 'Learn', activity: 'Basics' }] }] },
+    },
+};
+let nextReply = goodReply;
 let generateStudyPlan;
 
 before(async () => {
@@ -12,7 +18,7 @@ before(async () => {
         lastPrompt = JSON.parse(options.body).contents.at(-1).parts[0].text;
         return {
             ok: true,
-            json: async () => ({ candidates: [{ content: { parts: [{ text: '{"personalizedStudyPlan":{}}' }] } }] }),
+            json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(nextReply) }] } }] }),
         };
     };
     ({ generateStudyPlan } = await import('../controllers/aiController.js'));
@@ -27,8 +33,9 @@ const valid = {
 };
 
 // Calls the handler like Express would and resolves with the status and body or error message.
-const call = (body) => new Promise((resolve) => {
+const call = (body, reply = goodReply) => new Promise((resolve) => {
     lastPrompt = '';
+    nextReply = reply;
     const res = {
         statusCode: 200,
         status(code) { this.statusCode = code; return this; },
@@ -81,4 +88,33 @@ test('goal is limited to 200 characters and must be text', async () => {
     assert.equal(tooLong.status, 400);
     assert.match(tooLong.error, /under 200/);
     assert.equal((await call({ ...valid, goal: { text: 'x' } })).status, 400);
+});
+
+test('a plan without a usable schedule asks the user to try again', async () => {
+    const r = await call(valid, { personalizedStudyPlan: { studySchedule: { dayOverview: [] } } });
+    assert.equal(r.status, 502);
+    assert.match(r.error, /without a schedule/);
+});
+
+test('prompt asks Gemini to keep the example JSON keys', async () => {
+    await call(valid);
+    assert.ok(lastPrompt.includes('topicOverview (topic, significance, applications as a list)'));
+});
+
+test('a renamed section is still shown and the plan keeps its name', async () => {
+    const reply = {
+        personalizedStudyPlan: {
+            userProfile: { topicOfInterest: 'NoSQL for interviews' },
+            natureOfTopic: { overview: 'Why NoSQL matters.', significance: '', applications: 'Web apps and analytics.' },
+            adjustments: { guidance: 'Slow down if needed.' },
+            studySchedule: goodReply.personalizedStudyPlan.studySchedule,
+        },
+    };
+    const r = await call(valid, reply);
+    assert.equal(r.status, 200);
+    const plan = r.data.response.personalizedStudyPlan;
+    assert.equal(plan.topicOverview.topic, 'NoSQL for interviews');
+    assert.equal(plan.topicOverview.significance, 'Why NoSQL matters.');
+    assert.deepEqual(plan.topicOverview.applications, ['Web apps and analytics.']);
+    assert.deepEqual(plan.adjustments.guidance, ['Slow down if needed.']);
 });
