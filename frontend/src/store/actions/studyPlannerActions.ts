@@ -1,3 +1,4 @@
+import { AxiosError } from "axios";
 import { toast } from "react-toastify";
 import { NavigateFunction } from 'react-router-dom';
 import { axios, getError } from "../../lib";
@@ -50,6 +51,21 @@ const isStudyPlanOverLapping = async (data: { dateRange: string[], schedule: str
         return true;
     }
 }
+
+// Quiet overlap check for the Create plan form: returns a message if the times clash
+// with one of the user's saved plans, or '' if they don't (or the check fails).
+export const checkStudyPlanOverlap = async (data: { dateRange: string[], schedule: string[], timeRange: string[] }) => {
+    try {
+        const { url } = getStudyPlanOverLappingConfig();
+        await axios.post(url, data);
+        return '';
+    } catch (error) {
+        if (error instanceof AxiosError && error.response?.status === 400) {
+            return 'This overlaps the time of one of your saved plans. Change the dates, time or days.';
+        }
+        return '';
+    }
+};
 
 export const addStudyPlan = (data: Omit<PlannerResponseDataType, "significance" | "applications" | "learningObjectives" | "adjustments">, navigate: NavigateFunction) => {
     return async (dispatch: AppDispatch) => {
