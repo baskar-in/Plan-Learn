@@ -27,6 +27,61 @@ export type AddPlannerDataType = {
     schedule: string[];
 }
 
+// One study session inside a day of a plan. Saved plans add _id and the completion fields.
+export type PlanActivity = {
+    _id?: string;
+    time: string;
+    type: string;
+    activity: string;
+    isComplete?: boolean;
+    isDisable?: boolean;
+};
+
+export type PlanDay = {
+    _id?: string;
+    date: string;
+    activities: PlanActivity[];
+};
+
+// A saved plan's activities always have an id and completion flags.
+export type SavedPlanActivity = PlanActivity & { _id: string; isComplete: boolean; isDisable: boolean };
+export type SavedPlanDay = Omit<PlanDay, 'activities'> & { activities: SavedPlanActivity[] };
+
+export type PlanResource = {
+    title?: string;
+    author?: string;
+    platform?: string;
+    courseTitle?: string;
+    link?: string;
+    description: string;
+};
+
+// Resources grouped by kind: books, onlineCourses, videosAndDocumentaries, articlesAndJournals.
+export type LearningResourcesType = Record<string, PlanResource[]>;
+
+// The JSON Gemini returns. Every part is optional because the AI can leave things out.
+export type GeneratedStudyPlan = {
+    personalizedStudyPlan?: {
+        userProfile?: {
+            levelOfExpertise?: string;
+            studyDuration?: string;
+            studyDays?: string[];
+            studyTime?: string;
+            totalTimeCommitment?: string;
+        };
+        topicOverview?: {
+            topic?: string;
+            significance?: string;
+            applications?: string[];
+        };
+        learningObjectives?: string[];
+        studySchedule?: { dayOverview?: PlanDay[] };
+        learningResources?: LearningResourcesType;
+        assessment?: { methods?: string[]; frequency?: string };
+        adjustments?: { guidance?: string[] };
+    };
+};
+
 export type PlannerResponseDataType = {
     userId?: string;
     topic: string;
@@ -38,8 +93,8 @@ export type PlannerResponseDataType = {
     significance: string;
     applications: string[];
     learningObjectives: string[];
-    dayOverview: { [key: string]: any }[];
-    learningResources: { [key: string]: any };
+    dayOverview: PlanDay[];
+    learningResources: LearningResourcesType;
     assessment: {
         methods: string[];
         frequency: string;
@@ -70,8 +125,8 @@ export type InfoDataType = {
     studyTime: string;
     studyDays: string[];
     totalTimeCommitment: string;
-    dayOverview: { [key: string]: any }[];
-    learningResources: { [key: string]: any };
+    dayOverview: SavedPlanDay[];
+    learningResources: LearningResourcesType;
     assessment: {
         methods: string[];
     };

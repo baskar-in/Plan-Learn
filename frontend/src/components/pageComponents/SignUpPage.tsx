@@ -35,11 +35,11 @@ const SignUpPage = () => {
         confirmPassword: ''
     })
     const onChangeHandler = (e: React.ChangeEvent<HTMLInputElement>) => {
-        let name = e.target.name,
+        const name = e.target.name,
             value = e.target.value && e.target.value.trim() || '';
 
         if (value) {
-            let error = validateForm(formData, name, value);
+            const error = validateForm(formData, name, value);
             if (error) {
                 setErrorMsg(prev => ({ ...prev, [name]: error }))
             } else {
@@ -57,10 +57,10 @@ const SignUpPage = () => {
         Object.entries(formData).forEach(([name, value]) => {
             value = value.trim();
             if (value) {
-                let error = validateForm(formData, name, value);
+                const error = validateForm(formData, name, value);
                 if (!isFormValid || error)
                     isFormValid = false;
-                error ? errorMsg[name] = error : errorMsg[name] = ''
+                errorMsg[name] = error || '';
             } else {
                 if (!isFormValid)
                     isFormValid = false;
@@ -98,6 +98,8 @@ const SignUpPage = () => {
                 })
                 .catch((err) => console.log(err));
         }
+        // Runs once per Google sign-in; signUpUser is recreated every render, so it is left out on purpose.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
     const signUpUser = async (data: { [key: string]: string }, setIsLoading: React.Dispatch<React.SetStateAction<boolean>>, ...rest: string[]) => {
         const { name, email, password, confirmPassword } = data

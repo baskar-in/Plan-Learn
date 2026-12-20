@@ -2,9 +2,10 @@ import dayjs from 'dayjs';
 
 import { activityTypeClass, classNames } from '../../utilities/commonFunction';
 import DayHeading from './DayHeading';
+import { PlanDay } from '../../types';
 
 type ActivityOverviewProps = {
-    activityOverview: { [key: string]: any; }[]
+    activityOverview: PlanDay[]
 }
 
 const Activities = ({ activityOverview }: ActivityOverviewProps) => {

@@ -1,12 +1,13 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { DataListType, GeneratedStudyPlan } from '../../types';
 
 type InitialStateType = {
     isLoading: boolean,
     isAddPlanLoading: boolean,
     isStudyPlanListLoading: boolean,
     isStudyPlanInfoLoading: boolean,
-    generateStudyPlan: {[key:string]: any},
-    studyPlanList: string[] | any,
+    generateStudyPlan: GeneratedStudyPlan,
+    studyPlanList: DataListType,
     studyPlanInfo: {
         _id: string,
         topic: string,

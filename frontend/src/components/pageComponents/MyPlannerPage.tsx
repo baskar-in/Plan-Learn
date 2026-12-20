@@ -75,8 +75,8 @@ const MyPlannerPage = () => {
     const [view, setView] = useState<ViewKey>(readView);
 
     useEffect(() => {
-        userInfo?.id && dispatch(getStudyPlanList(userInfo.id))
-    }, [])
+        if (userInfo?.id) dispatch(getStudyPlanList(userInfo.id));
+    }, [dispatch, userInfo?.id])
     useEffect(() => {
         setDataList(studyPlanList);
     }, [studyPlanList])
@@ -295,7 +295,7 @@ const MyPlannerPage = () => {
                         <Button
                             className='btn-danger h-10 px-5'
                             onClick={() => {
-                                deleteTopic?.id && dispatch(deleteStudyPlan(deleteTopic.id));
+                                if (deleteTopic?.id) dispatch(deleteStudyPlan(deleteTopic.id));
                                 setIsModalOpen(false);
                             }}
                         >

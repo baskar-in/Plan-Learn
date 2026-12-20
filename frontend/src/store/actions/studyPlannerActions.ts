@@ -75,7 +75,7 @@ export const addStudyPlan = (data: Omit<PlannerResponseDataType, "significance" 
             const res = await axios.post(url, data);
             toast.success(res.data?.message || "Study plan added successfully");
             navigate('/my-plans')
-            res.status === 201 && dispatch(getGenerateStudyPlanDispatch({}));
+            if (res.status === 201) dispatch(getGenerateStudyPlanDispatch({}));
         } catch (error) {
             toast.error(getError(error));
         } finally {
@@ -105,10 +105,10 @@ export const getStudyPlanInfo = (id: string, navigate?: NavigateFunction) => {
     return async (dispatch: AppDispatch) => {
         dispatch(setStudyPlanInfoLoading(true));
         try {
-            navigate && navigate(`/my-plans/${id}`)
+            if (navigate) navigate(`/my-plans/${id}`);
             const { url } = getStudyPlanInfoConfig(id);
             const res = await axios.get(url);
-            res.status === 200 && res?.data?.response && dispatch(getStudyPlanInfoDispatch(res.data.response));
+            if (res.status === 200 && res?.data?.response) dispatch(getStudyPlanInfoDispatch(res.data.response));
         } catch (error) {
             toast.error(getError(error));
         } finally {
@@ -134,7 +134,7 @@ export const updateActivity = (params: { id: string }, data: { isComplete: boole
 
 export const deleteStudyPlan = (id: string, navigate?: NavigateFunction) => {
     return async (dispatch: AppDispatch, getState: () => RootState) => {
-        navigate && dispatch(setStudyPlanInfoLoading(true));
+        if (navigate) dispatch(setStudyPlanInfoLoading(true));
         try {
             const userId = getState()?.auth?.userInfo?.id || '';
             if (!userId) throw new Error("User ID not found");
@@ -147,11 +147,11 @@ export const deleteStudyPlan = (id: string, navigate?: NavigateFunction) => {
                 dispatch(getStudyPlanListDispatch([]));
                 dispatch(getStudyPlanList(userId));
             }
-            res.status === 200 && toast.success(res.data?.message || "Study plan deleted successfully.");
+            if (res.status === 200) toast.success(res.data?.message || "Study plan deleted successfully.");
         } catch (error) {
             toast.error(getError(error));
         } finally {
-            navigate && dispatch(setStudyPlanInfoLoading(false));
+            if (navigate) dispatch(setStudyPlanInfoLoading(false));
         }
     };
 }
