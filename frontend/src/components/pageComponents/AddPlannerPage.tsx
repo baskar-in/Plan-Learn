@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Select as AntSelect, DatePicker, TimePicker } from 'antd';
-import { toast } from 'react-toastify';
+import { DatePicker, TimePicker } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import weekday from "dayjs/plugin/weekday";
 import updateLocale from "dayjs/plugin/updateLocale";
 
-import { addStudyPlan, AppDispatch, getGenerateStudyPlan, RootState } from '../../store';
+import { addStudyPlan, AppDispatch, checkStudyPlanOverlap, getGenerateStudyPlan, RootState } from '../../store';
 import { AddPlannerDataType, PlannerResponseDataType } from '../../types';
-import { daysOptions, expertiseLevelOptions } from '../../utilities/constants';
 import { convertToHoursAndMinutes, extractFormattedDate, getShortDay } from '../../utilities/commonFunction';
+import {
+    DATE_FORMAT, daysInRange, datePresets, FIELD_ORDER, MAX_PLAN_DAYS, PlanFormErrors, TIME_FORMAT, TIME_PRESETS,
+    timeWarning, TOPIC_MAX, validatePlanForm, windowMinutes,
+} from '../../utilities/planForm';
+import { formatMinutes } from '../../utilities/planUtils';
 
 import Button from '../baseComponents/Button';
 import Activities from '../groupComponents/Activities';
@@ -21,6 +24,11 @@ import CheckList from '../groupComponents/CheckList';
 import AILoader from '../baseComponents/AILoader';
 import Divider from '../baseComponents/Divider';
 import Modal from '../baseComponents/Modal';
+import FieldError from '../groupComponents/planForm/FieldError';
+import LevelPicker from '../groupComponents/planForm/LevelPicker';
+import PlanFormSummary from '../groupComponents/planForm/PlanFormSummary';
+import PresetChips from '../groupComponents/planForm/PresetChips';
+import StudyDaysPicker from '../groupComponents/planForm/StudyDaysPicker';
 import { AddEventIcon } from '../../icons';
 
 dayjs.extend(customParseFormat);
@@ -67,6 +75,29 @@ const AddPlannerPage = () => {
     const [activitiesData, setActivitiesData] = useState<{ [key: string]: any; }[]>([]);
     const [isGenerate, setIsGenerate] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    // Field messages appear after the first Generate attempt, then update as the user fixes things.
+    const [showErrors, setShowErrors] = useState(false);
+    const [overlap, setOverlap] = useState('');
+    const formRef = useRef<HTMLFormElement>(null);
+
+    const errors: PlanFormErrors = useMemo(() => validatePlanForm(formDate), [formDate]);
+    const visibleErrors: PlanFormErrors = showErrors ? errors : {};
+    const availableDays = useMemo(() => daysInRange(dateRange), [dateRange]);
+    const minutes = windowMinutes(timeRange);
+    const presetsForDates = useMemo(() => datePresets(), []);
+    const update = (patch: Partial<AddPlannerDataType>) => setFormDate((prev) => ({ ...prev, ...patch }));
+
+    // Early warning: once dates, time and days are valid, check for clashes with the user's saved plans.
+    useEffect(() => {
+        setOverlap('');
+        if (!userInfo?.id || errors.dateRange || errors.timeRange || errors.schedule) return;
+        const timer = setTimeout(async () => {
+            const message = await checkStudyPlanOverlap({ dateRange, timeRange, schedule: getShortDay(schedule) });
+            setOverlap(message);
+        }, 600);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [userInfo?.id, dateRange, timeRange, schedule]);
 
     useEffect(() => {
         if (generateStudyPlan['personalizedStudyPlan']) {
@@ -112,28 +143,35 @@ const AddPlannerPage = () => {
             setIsModalOpen(true);
         }
     }
+    // Moves focus to the first field that needs attention.
+    const focusFirstError = (errs: PlanFormErrors) => {
+        const field = FIELD_ORDER.find((f) => errs[f]);
+        const selector = {
+            topic: '#topic',
+            level: 'input[name="level"]',
+            dateRange: '#study-dates',
+            timeRange: '#daily-time',
+            schedule: 'button[data-day]:not(:disabled)',
+        }[field || 'topic'];
+        const el = formRef.current?.querySelector<HTMLElement>(selector);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.focus({ preventScroll: true });
+    };
+
     const submitHandler = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        const isFormValid = Object.values(formDate).every((value) => {
-            if (Array.isArray(value) && value.length === 0) {
-                return false;
-            }
-            if (value === "") {
-                return false;
-            }
-            return true;
-        });
-        if (!isFormValid) {
-            toast.error("Please fill all the fields");
+        if (Object.keys(errors).length > 0) {
+            setShowErrors(true);
+            focusFirstError(errors);
             return;
-        } else {
-            const data = {
-                ...formDate,
-                userId: userInfo?.id || null,
-                schedule: formDate?.schedule ? getShortDay(formDate.schedule) : []
-            }
-            dispatch(getGenerateStudyPlan(formDate, data));
         }
+        const planInput = { ...formDate, topic: formDate.topic.trim() };
+        const data = {
+            ...planInput,
+            userId: userInfo?.id || null,
+            schedule: getShortDay(planInput.schedule),
+        };
+        dispatch(getGenerateStudyPlan(planInput, data));
     }
     return (
         <>
@@ -157,89 +195,131 @@ const AddPlannerPage = () => {
                     <div className="card surface p-5 sm:p-8">
                         <div className="mb-6">
                             <h2 className="text-lg font-semibold text-slate-900">Plan details</h2>
-                            <p className="mt-1 text-sm text-slate-500">All fields are required.</p>
+                            <p className="mt-1 text-sm text-slate-500">Tell us what you want to learn and when you can study.</p>
                         </div>
-                        <form onSubmit={submitHandler}>
-                            <div className="grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-                                <div className="sm:col-span-2 lg:col-span-1">
-                                    <label htmlFor="topic" className="form-label">What do you want to learn?</label>
+                        <form ref={formRef} onSubmit={submitHandler} noValidate>
+                            <div className="grid grid-cols-1 gap-x-6 gap-y-6 lg:grid-cols-2">
+                                {/* What */}
+                                <div className="lg:col-span-2">
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor="topic" className="form-label">What do you want to learn?</label>
+                                        <span className={`text-xs tabular-nums ${topic.length > TOPIC_MAX ? 'font-semibold text-red-600' : 'text-slate-400'}`} aria-hidden="true">
+                                            {topic.length}/{TOPIC_MAX}
+                                        </span>
+                                    </div>
                                     <input
-                                        className="form-input"
+                                        className={`form-input ${visibleErrors.topic ? '!border-red-400 focus:!ring-red-100' : ''}`}
                                         type="text"
                                         name="topic"
                                         id="topic"
+                                        maxLength={TOPIC_MAX + 20}
+                                        autoComplete="off"
                                         placeholder="e.g. React hooks, Spanish basics, Statistics"
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                                            const { value } = e.target;
-                                            setFormDate({ ...formDate, topic: value })
-                                        }}
+                                        aria-invalid={!!visibleErrors.topic}
+                                        aria-describedby="topic-error"
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => update({ topic: e.target.value })}
                                         value={topic}
                                     />
+                                    <FieldError id="topic-error" message={visibleErrors.topic} />
                                 </div>
-                                <div>
-                                    <label className="form-label">Your current level</label>
-                                    <AntSelect
-                                        className={`select-field w-full`}
-                                        placeholder={"Select level"}
-                                        onChange={(value: string) => {
-                                            setFormDate({ ...formDate, level: value })
-                                        }}
-                                        options={expertiseLevelOptions}
-                                        value={level ? level : null}
-                                    />
+
+                                <div className="lg:col-span-2">
+                                    <LevelPicker value={level} onChange={(value) => update({ level: value })} error={visibleErrors.level} />
+                                    <FieldError id="level-error" message={visibleErrors.level} />
                                 </div>
+
+                                {/* When */}
                                 <div>
-                                    <label className="form-label">Study dates</label>
+                                    <label htmlFor="study-dates" className="form-label">Study dates</label>
                                     <AntRangePicker
+                                        id="study-dates"
                                         className={`date-field w-full`}
-                                        format={"DD-MM-YYYY"}
+                                        format={DATE_FORMAT}
                                         placeholder={['Start date', 'End date']}
+                                        status={visibleErrors.dateRange ? 'error' : undefined}
                                         onChange={(_value: [Dayjs | null, Dayjs | null] | null, dateString: [string, string]) => {
-                                            setFormDate({ ...formDate, dateRange: dateString })
+                                            update({ dateRange: dateString && dateString[0] ? dateString : [] })
                                         }}
-                                        minDate={dayjs(dayjs().format("DD-MM-YYYY"), "DD-MM-YYYY")}
+                                        minDate={dayjs(dayjs().format(DATE_FORMAT), DATE_FORMAT)}
+                                        // Keep plans within 1 year once the first date is picked.
+                                        disabledDate={(current: Dayjs, info?: { from?: Dayjs }) =>
+                                            !!info?.from && Math.abs(current.diff(info.from, 'day')) > MAX_PLAN_DAYS}
                                         value={
                                             Array.isArray(dateRange) && dateRange.length === 2 && dateRange[0] && dateRange[1] ?
-                                                [dayjs(dateRange[0], 'DD-MM-YYYY'), dayjs(dateRange[1], 'DD-MM-YYYY')] : [null, null]
+                                                [dayjs(dateRange[0], DATE_FORMAT), dayjs(dateRange[1], DATE_FORMAT)] : [null, null]
                                         }
                                         inputReadOnly={true}
                                     />
+                                    <PresetChips
+                                        label="Quick picks for study dates"
+                                        presets={presetsForDates.map((p) => ({
+                                            label: p.label,
+                                            active: dateRange[0] === p.value[0] && dateRange[1] === p.value[1],
+                                            onClick: () => update({ dateRange: p.value }),
+                                        }))}
+                                    />
+                                    <p className="mt-1.5 text-xs text-slate-500">Starts today or later · up to 1 year.</p>
+                                    <FieldError id="dates-error" message={visibleErrors.dateRange} />
                                 </div>
+
                                 <div>
-                                    <label className="form-label">Daily time window</label>
+                                    <label htmlFor="daily-time" className="form-label">Daily time window</label>
                                     <AntTimeRangePicker
+                                        id="daily-time"
                                         className={`time-field w-full`}
-                                        format={'hh:mm A'}
+                                        format={TIME_FORMAT}
+                                        use12Hours
                                         placeholder={['From', 'To']}
+                                        status={visibleErrors.timeRange ? 'error' : undefined}
                                         needConfirm={false}
-                                        minuteStep={5}
+                                        minuteStep={15}
                                         onChange={(_value: [Dayjs | null, Dayjs | null] | null, timeString: [string, string]) => {
-                                            setFormDate({ ...formDate, timeRange: timeString })
+                                            update({ timeRange: timeString && timeString[0] ? timeString : [] })
                                         }}
                                         value={
                                             Array.isArray(timeRange) && timeRange.length === 2 && timeRange[0] && timeRange[1] ?
-                                                [dayjs(timeRange[0], 'hh:mm A'), dayjs(timeRange[1], 'hh:mm A')] : [null, null]
+                                                [dayjs(timeRange[0], TIME_FORMAT), dayjs(timeRange[1], TIME_FORMAT)] : [null, null]
                                         }
                                         inputReadOnly={true}
                                     />
-                                </div>
-                                <div className="sm:col-span-2">
-                                    <label className="form-label">Study days</label>
-                                    <AntSelect
-                                        className={`select-field w-full`}
-                                        mode={"multiple"}
-                                        placeholder={"Pick the days you can study"}
-                                        onChange={(value: string[]) => {
-                                            setFormDate({ ...formDate, schedule: value })
-                                        }}
-                                        allowClear={true}
-                                        options={daysOptions}
-                                        value={schedule ? schedule : null}
+                                    <PresetChips
+                                        label="Quick picks for daily time"
+                                        presets={TIME_PRESETS.map((p) => ({
+                                            label: p.label,
+                                            hint: p.hint,
+                                            active: timeRange[0] === p.value[0] && timeRange[1] === p.value[1],
+                                            onClick: () => update({ timeRange: p.value }),
+                                        }))}
                                     />
+                                    <p className="mt-1.5 text-xs text-slate-500">
+                                        {minutes !== null && minutes > 0 ? `${formatMinutes(minutes)} a day` : 'At least 15 minutes a day.'}
+                                    </p>
+                                    {!visibleErrors.timeRange && timeWarning(timeRange) && (
+                                        <p className="mt-1 text-xs font-medium text-amber-700">{timeWarning(timeRange)}</p>
+                                    )}
+                                    <FieldError id="time-error" message={visibleErrors.timeRange} />
+                                </div>
+
+                                <div className="lg:col-span-2">
+                                    <StudyDaysPicker
+                                        value={schedule}
+                                        onChange={(days) => update({ schedule: days })}
+                                        available={availableDays}
+                                        error={visibleErrors.schedule}
+                                    />
+                                    <FieldError id="schedule-error" message={visibleErrors.schedule} />
+                                </div>
+
+                                <div className="lg:col-span-2">
+                                    <PlanFormSummary dateRange={dateRange} timeRange={timeRange} schedule={schedule} overlap={overlap} />
                                 </div>
                             </div>
                             <div className="mt-8 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center">
-                                <p className="text-xs text-slate-500 sm:text-sm">You can review the plan before saving it.</p>
+                                <p className="text-xs text-slate-500 sm:text-sm">
+                                    {showErrors && Object.keys(errors).length > 0
+                                        ? `${Object.keys(errors).length} field${Object.keys(errors).length === 1 ? ' needs' : 's need'} attention.`
+                                        : 'You can review the plan before saving it.'}
+                                </p>
                                 <Button
                                     type='Submit'
                                     className='btn-primary h-12 px-6 text-base'
